@@ -1,0 +1,17 @@
+{
+  "name": "repo-risk",
+  "owner": {
+    "name": "Dan Knopp",
+    "url": "https://github.com/dknopp"
+  },
+  "metadata": {
+    "description": "Open-source project risk assessment for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "repo-risk",
+      "source": "./",
+      "description": "Assess an open-source project for supply-chain, malware, commit-forensics, stability, license, reputation, vulnerability and contributor-governance risk without executing any of its code."
+    }
+  ]
+}

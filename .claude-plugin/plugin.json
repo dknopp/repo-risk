@@ -1,0 +1,11 @@
+{
+  "name": "repo-risk",
+  "version": "0.2.0",
+  "description": "Thorough, no-execution risk assessment of an open-source GitHub project: supply chain, malicious commits, malware, stability, license friendliness, online reputation, published vulnerabilities and contributor governance. Uses public vulnerability databases, static scanners and quarantined read-only subagents.",
+  "author": {
+    "name": "Dan Knopp",
+    "url": "https://github.com/dknopp"
+  },
+  "license": "MIT",
+  "keywords": ["security", "supply-chain", "sca", "malware", "license", "oss", "risk", "due-diligence"]
+}

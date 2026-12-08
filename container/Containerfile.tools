@@ -1,0 +1,95 @@
+# repo-risk scanner image (deep mode).
+#
+# Every input is pinned: the base image by digest, each binary by the SHA-256 that its
+# publisher's checksums.txt lists (or that was recorded when the version was added),
+# Python tools by hash-locked requirements. A checksum mismatch fails the build.
+# Nothing from a scanned project is ever part of this image.
+#
+# Build:  podman build -f Containerfile.tools -t localhost/repo-risk-tools:0.2.0 .
+# (scripts/sandbox.py builds it automatically the first time deep mode needs it.)
+# linux/amd64 only for now.
+
+FROM docker.io/library/python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+
+ARG SYFT_VERSION=1.57.2
+ARG SYFT_SHA256=ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b
+ARG GRYPE_VERSION=0.122.1
+ARG GRYPE_SHA256=f1ba7e2917ee1395618de20a98da0aa7c0fb1788927797651047c50502a37538
+ARG BETTERLEAKS_VERSION=1.10.1
+ARG BETTERLEAKS_SHA256=c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+ARG POUTINE_VERSION=1.1.6
+ARG POUTINE_SHA256=abde716599a65608b023a69ed9316e5f083a7bca48612151c2720835883757ea
+ARG SCC_VERSION=4.1.0
+ARG SCC_SHA256=c7328436d3027f4357d3d7853f7dc3ac2bbcb4ca08f1adad91a27c593884079b
+ARG OPENGREP_VERSION=2.1.0
+ARG OPENGREP_SHA256=d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974
+ARG OPENGREP_RULES_COMMIT=f1d2b562b414783763fd02a6ed2736eaed622efa
+ARG OPENGREP_RULES_SHA256=9a5f1cd5c625418cc1c776120123e2d4371df9bb66e099426b17c3488e13619d
+ARG CAPA_VERSION=10.0.0
+ARG CAPA_SHA256=96cb5115f495024a478b0e9f9f77f9027058155589235fbd4c50e7382055fcca
+ARG ZIZMOR_VERSION=1.33.1
+ARG ZIZMOR_SHA256=3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+ARG SCANCODE_VERSION=33.0.0
+ARG SCANCODE_SHA256=510d27f9cb96bf12142b68bfc262404d0ef3eb0448a86e66422a86cfd56ef8ca
+
+ENV DEBIAN_FRONTEND=noninteractive PIP_DISABLE_PIP_VERSION_CHECK=1 PIP_NO_CACHE_DIR=1 PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl git gnupg openssh-client unzip libgomp1 libmagic1 bzip2 xz-utils \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /tmp/dl
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+# fetch URL FILE SHA256 : download over https and refuse anything whose hash differs
+RUN printf '#!/bin/sh\nset -eu\ncurl -fsSL --proto =https --tlsv1.2 -o "$2" "$1"\necho "$3  $2" | sha256sum -c -\n' > /usr/local/bin/fetch \
+ && chmod +x /usr/local/bin/fetch
+
+RUN fetch https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/syft_${SYFT_VERSION}_linux_amd64.tar.gz syft.tgz ${SYFT_SHA256} \
+ && tar -xzf syft.tgz syft && install -m 0755 syft /usr/local/bin/syft \
+ && fetch https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz grype.tgz ${GRYPE_SHA256} \
+ && tar -xzf grype.tgz grype && install -m 0755 grype /usr/local/bin/grype \
+ && fetch https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz bl.tgz ${BETTERLEAKS_SHA256} \
+ && tar -xzf bl.tgz && install -m 0755 "$(find . -type f -name betterleaks | head -1)" /usr/local/bin/betterleaks \
+ && fetch https://github.com/boostsecurityio/poutine/releases/download/v${POUTINE_VERSION}/poutine_Linux_x86_64.tar.gz poutine.tgz ${POUTINE_SHA256} \
+ && tar -xzf poutine.tgz && install -m 0755 "$(find . -type f -name poutine | head -1)" /usr/local/bin/poutine \
+ && fetch https://github.com/boyter/scc/releases/download/v${SCC_VERSION}/scc_Linux_x86_64.tar.gz scc.tgz ${SCC_SHA256} \
+ && tar -xzf scc.tgz && install -m 0755 "$(find . -type f -name scc | head -1)" /usr/local/bin/scc \
+ && fetch https://github.com/opengrep/opengrep/releases/download/v${OPENGREP_VERSION}/opengrep_linux_x86 opengrep ${OPENGREP_SHA256} \
+ && install -m 0755 opengrep /usr/local/bin/opengrep \
+ && fetch https://codeload.github.com/opengrep/opengrep-rules/tar.gz/${OPENGREP_RULES_COMMIT} rules.tgz ${OPENGREP_RULES_SHA256} \
+ && mkdir -p /opt/opengrep-rules && tar -xzf rules.tgz -C /opt/opengrep-rules --strip-components=1 \
+ && fetch https://github.com/mandiant/capa/releases/download/v${CAPA_VERSION}/capa-v${CAPA_VERSION}-linux.zip capa.zip ${CAPA_SHA256} \
+ && unzip -q capa.zip && install -m 0755 "$(find . -type f -name capa | head -1)" /usr/local/bin/capa \
+ && fetch https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz zizmor.tgz ${ZIZMOR_SHA256} \
+ && tar -xzf zizmor.tgz && install -m 0755 "$(find . -type f -name zizmor | head -1)" /usr/local/bin/zizmor \
+ && rm -rf /tmp/dl/*
+
+# ScanCode Toolkit: the release bundles its own wheels; configure installs them offline.
+# A first tiny scan builds the license index into the image so runs need not rebuild it.
+ENV SCANCODE_CACHE=/opt/scancode/cache
+RUN fetch https://github.com/aboutcode-org/scancode-toolkit/releases/download/v${SCANCODE_VERSION}/scancode-toolkit-v${SCANCODE_VERSION}_py3.12-linux.tar.gz sc.tgz ${SCANCODE_SHA256} \
+ && mkdir -p /opt/scancode && tar -xzf sc.tgz -C /opt/scancode --strip-components=1 && rm sc.tgz \
+ && cd /opt/scancode && ./configure && ./scancode --license --quiet --json /tmp/warm.json NOTICE && rm /tmp/warm.json \
+ && ln -s /opt/scancode/scancode /usr/local/bin/scancode \
+ && chmod -R a+rX /opt/scancode
+
+# Python tools, each in its own venv, every wheel hash-checked. GuardDog's typosquatting
+# reference lists are fetched once at build time; it refreshes them in place when stale, so
+# that folder belongs to the scanner user (runs use an ephemeral, discarded root layer).
+COPY guarddog.lock pyatt.lock /tmp/locks/
+RUN python -m venv /opt/guarddog && /opt/guarddog/bin/pip install --require-hashes --only-binary=:all: -r /tmp/locks/guarddog.lock \
+ && ln -s /opt/guarddog/bin/guarddog /usr/local/bin/guarddog \
+ && { /opt/guarddog/bin/guarddog npm scan /tmp/locks >/dev/null 2>&1 || true; } \
+ && { /opt/guarddog/bin/guarddog pypi scan /tmp/locks >/dev/null 2>&1 || true; } \
+ && chown -R 65532:65532 /opt/guarddog/lib/python3.12/site-packages/guarddog/analyzer/metadata/resources \
+ && ln -s /usr/local/bin/opengrep /usr/local/bin/semgrep \
+ && python -m venv /opt/pyatt && /opt/pyatt/bin/pip install --require-hashes --only-binary=:all: -r /tmp/locks/pyatt.lock \
+ && ln -s /opt/pyatt/bin/pypi-attestations /usr/local/bin/pypi-attestations \
+ && rm -rf /tmp/locks
+
+RUN rm /usr/local/bin/fetch && useradd -u 65532 -m -d /home/scanner scanner
+USER 65532:65532
+WORKDIR /home/scanner
+ENV HOME=/home/scanner NO_COLOR=1 SEMGREP_SEND_METRICS=off OPENGREP_RULES=/opt/opengrep-rules
+LABEL org.opencontainers.image.title="repo-risk-tools" org.opencontainers.image.version="0.2.0"

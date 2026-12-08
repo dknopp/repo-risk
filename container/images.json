@@ -1,0 +1,10 @@
+{
+  "_comment": "Images used by deep mode. Pulled images are pinned by multi-arch index digest; built images come from the Containerfiles in this folder, whose inputs are pinned too. Change a digest only together with a review of the new image.",
+  "tools":      {"build": "Containerfile.tools", "tag": "localhost/repo-risk-tools:0.2.0"},
+  "go":         {"build": "Containerfile.go", "tag": "localhost/repo-risk-go:0.2.0"},
+  "python":     {"ref": "docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016", "label": "python:3.12-slim-trixie"},
+  "node":       {"ref": "docker.io/library/node@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f", "label": "node:24-bookworm-slim"},
+  "uv":         {"ref": "ghcr.io/astral-sh/uv@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58", "label": "uv:python3.12-bookworm-slim"},
+  "rust":       {"ref": "docker.io/library/rust@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc", "label": "rust:1-slim-bookworm"},
+  "malcontent": {"ref": "cgr.dev/chainguard/malcontent@sha256:0f87dbda50be7b89bbf7d062942153074a2ba0e531c6d5a4331abf9a3636d11d", "label": "chainguard/malcontent"}
+}

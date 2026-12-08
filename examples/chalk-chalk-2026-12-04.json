@@ -1,0 +1,1186 @@
+{
+  "generated_at": "2026-12-04T17:46:53+00:00",
+  "target": {
+    "owner": "chalk",
+    "repo": "chalk",
+    "full_name": "chalk/chalk",
+    "html_url": "https://github.com/chalk/chalk",
+    "clone_url": "https://github.com/chalk/chalk.git",
+    "ref": "v6.0.1",
+    "ref_type": "latest_release",
+    "sha": "47fc05abd46171b235e24174cd2dba83d25bf037",
+    "default_branch": "main",
+    "default_branch_sha": "72110019e147683f60e13fa0ff5c14a0c27cd9fe",
+    "latest_release": {
+      "tag": "v6.0.1",
+      "published_at": "2026-09-27T03:37:47Z"
+    },
+    "scanned_at": "2026-12-04T17:35:09+00:00",
+    "run_dir": "<run-dir>/chalk"
+  },
+  "overall": {
+    "rating": "Moderate",
+    "score": 5.7,
+    "confidence": "High",
+    "hard_gates": []
+  },
+  "license_verdict": {
+    "project_license": "MIT",
+    "project_category": "permissive",
+    "verdict": "Commercial-friendly",
+    "runtime_dependency_concerns": {},
+    "unknown_runtime_dependency_licenses": 0,
+    "agent_findings": []
+  },
+  "requirements": {
+    "R1": {
+      "name": "Supply chain",
+      "score": 5.7,
+      "rating": "Moderate",
+      "status": "flagged",
+      "flagged_findings": 4,
+      "top_finding": "Past npm publishing-account compromise led to a malicious chalk release (5.6.1, Sept 2025)"
+    },
+    "R2": {
+      "name": "Fraudulent / malicious commits",
+      "score": 4.2,
+      "rating": "Moderate",
+      "status": "flagged",
+      "flagged_findings": 2,
+      "top_finding": "Version 5.6.1 is missing from the registry, and releases are still published by hand without provenance"
+    },
+    "R3": {
+      "name": "Malware / spyware",
+      "score": 5.0,
+      "rating": "Moderate",
+      "status": "flagged",
+      "flagged_findings": 1,
+      "top_finding": "An earlier release of this project was published with malware"
+    },
+    "R4": {
+      "name": "Project stability",
+      "score": 5.8,
+      "rating": "Moderate",
+      "status": "flagged",
+      "flagged_findings": 3,
+      "top_finding": "Bus factor 1: a single maintainer dominates commits and holds sole npm publish rights"
+    },
+    "R5": {
+      "name": "License commercial-friendliness",
+      "score": 0.0,
+      "rating": "Low",
+      "status": "clean",
+      "flagged_findings": 0,
+      "top_finding": null
+    },
+    "R6": {
+      "name": "Online reputation & reports",
+      "score": 4.5,
+      "rating": "Moderate",
+      "status": "flagged",
+      "flagged_findings": 3,
+      "top_finding": "Maintainer declined Staged Publishing in 2026; releases rely on one npm publisher with manual 2FA and no provenance"
+    },
+    "R7": {
+      "name": "Published security issues",
+      "score": 0.0,
+      "rating": "Low",
+      "status": "clean",
+      "flagged_findings": 0,
+      "top_finding": null
+    },
+    "R8": {
+      "name": "Contributor & maintainer governance",
+      "score": 5.2,
+      "rating": "Moderate",
+      "status": "flagged",
+      "flagged_findings": 2,
+      "top_finding": "Prior maintainer account takeover: co-maintainer npm account (qix) phished in Sept 2025, malicious chalk 5.6.1 published; since remediated"
+    }
+  },
+  "findings": [
+    {
+      "id": "A-2",
+      "checkpoint": "advisories",
+      "requirement": "R1",
+      "title": "Past npm publishing-account compromise led to a malicious chalk release (5.6.1, Sept 2025)",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/intel.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "url",
+          "url": "https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised",
+          "verified": true,
+          "check": "url format only"
+        }
+      ],
+      "verified": true,
+      "rationale": "The malware advisory, and the references it lists, record that chalk 5.6.1 was published with malicious code during the September 2025 npm supply-chain attack. The publishing path (maintainer npm credentials) was compromised once. The response was quick: 5.6.2 was published 2025-09-08T14:47:54Z, before the OSV entry itself (2025-09-08T17:11:19Z), and 5.6.1 is gone from the version list. Still, the registry data shows the latest release (6.0.1) has no SLSA provenance and no attestations, and Scorecard detects no packaging workflow. Releases are therefore still published by hand from a maintainer account and cannot be checked against the source. A compromise of that account could happen again. This is a weakness in how releases are published, not a vulnerability in the current code.",
+      "recommendation": "Pin chalk to an exact, reviewed version with lockfile integrity hashes, and turn on install-time malware screening (for example npm audit signatures or a registry firewall) for new versions. Encourage upstream to publish with npm provenance or trusted publishing.",
+      "notes": []
+    },
+    {
+      "id": "E-2",
+      "checkpoint": "stability",
+      "requirement": "R4",
+      "title": "Bus factor 1: a single maintainer dominates commits and holds sole npm publish rights",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/health.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Bus factor is 1 over both 12 and 24 months. The top maintainer has 83% of commits over 24 months, and only 2 authors were active in the last 12 months. The npm package lists a single maintainer (sindresorhus). Mitigating factors: the repo belongs to an Organization (chalk), a second long-standing contributor (Qix-) has historically published releases, and activity is not declining. The xz precondition is NOT triggered: the top maintainer's activity has not declined and there are no fast-rising newcomers. The concentration still matters because one npm account controls publishing for a very widely used package, and that account kind was compromised in Sep 2025 (see E-3).",
+      "recommendation": "Accept for a mature library, but pin exact versions and review lockfile updates to chalk. Watch whether co-maintainers get npm publish rights.",
+      "notes": []
+    },
+    {
+      "id": "E-3",
+      "checkpoint": "stability",
+      "requirement": "R4",
+      "title": "Release integrity: no npm provenance on any version, even after the Sep 2025 malicious 5.6.1 publish",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/intel.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "url",
+          "url": "https://github.com/advisories/GHSA-2v46-p5h4-248w",
+          "verified": true,
+          "check": "url format only"
+        }
+      ],
+      "verified": true,
+      "rationale": "releases.json shows provenance=false for every sampled version and had_provenance_before_latest=false. The CI workflow only tests; there is no publishing workflow (Scorecard Packaging=-1, Signed-Releases=-1). Releases are therefore published manually from a maintainer's machine or account. intel.json records the malware advisory MAL-2025-46969 / GHSA-2v46-p5h4-248w for chalk = 5.6.1 (published 2025-09-08), which was the widely reported npm account hijack. It was handled: 5.6.2 followed and the latest version 6.0.1 is not affected. However, the publishing process still has no provenance or trusted-publishing signal, so consumers cannot verify that a tarball came from the tagged source. The compromise itself is covered by other checkpoints (R1/R7); here it is relevant as security-process history.",
+      "recommendation": "Consume 6.0.1 or later; make sure no lockfile resolves 5.6.1. Verify tarball contents against the tag for new releases (the code checkpoint does this). Encourage upstream to adopt npm trusted publishing with provenance.",
+      "notes": []
+    },
+    {
+      "id": "G-1",
+      "checkpoint": "contributors",
+      "requirement": "R8",
+      "title": "Prior maintainer account takeover: co-maintainer npm account (qix) phished in Sept 2025, malicious chalk 5.6.1 published; since remediated",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/contributors.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "url",
+          "url": "https://www.theregister.com/2025/09/08/dev_falls_for_phishing_email",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://www.stepsecurity.io/blog/20-popular-npm-packages-compromised-chalk-debug-strip-ansi-color-convert-wrap-ansi",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://www.sonatype.com/blog/npm-chalk-and-debug-packages-hit-in-software-supply-chain-attack",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://snyk.io/blog/npm-supply-chain-attack-via-open-source-maintainer-compromise",
+          "verified": true,
+          "check": "url format only"
+        }
+      ],
+      "verified": true,
+      "rationale": "releases.json shows historical versions published by the 'qix' npm account (e.g. 2.1.0, 2.2.2) and flags 5.6.1 as present in history but unpublished. Public reporting from multiple security vendors says the qix npm account (GitHub Qix-, the #2 all-time contributor) was taken over through an npm-support phishing email with adversary-in-the-middle 2FA capture on 2025-09-08, and malicious chalk 5.6.1 (crypto-wallet hijacker) was published. The reports say the GitHub repository was not affected. The chalk org owner then republished clean versions and removed the compromised account's access. Current state matches that account: npm maintainers list only 'sindresorhus', and every release from 5.6.2 through the target 6.0.1 was published by 'sindresorhus'. The 6.0.1 artifact is identical to the gitHead commit. So the incident is historical and remediated, and it does not affect the target version. It still shows that this package's publish path has already been abused through maintainer credential theft, and publishing still relies on a personal npm token with no provenance (had_provenance_before_latest=false).",
+      "recommendation": "Pin chalk to 6.0.1 (or another post-incident version) by lockfile integrity hash, and make sure 5.6.1 is absent from every lockfile and cache. Ask upstream to adopt npm trusted publishing/provenance so a stolen account token alone cannot ship a release.",
+      "notes": []
+    },
+    {
+      "id": "SYS-HIST",
+      "checkpoint": "system",
+      "requirement": "R3",
+      "title": "An earlier release of this project was published with malware",
+      "severity": "medium",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/intel.json",
+          "verified": true,
+          "check": "deterministic"
+        },
+        {
+          "type": "url",
+          "url": "https://osv.dev/vulnerability/MAL-2025-46969",
+          "verified": true
+        }
+      ],
+      "verified": true,
+      "rationale": "MAL-2025-46969 (2025-09-08): Malicious code in chalk (npm). The version you would install today is not affected, but a past compromise shows the publishing path was breakable; check what changed since (2FA, trusted publishing, provenance).",
+      "recommendation": "Pin versions with integrity hashes and avoid the affected versions; prefer releases with provenance.",
+      "notes": []
+    },
+    {
+      "id": "D-1",
+      "checkpoint": "commit_forensics",
+      "requirement": "R2",
+      "title": "Version 5.6.1 is missing from the registry, and releases are still published by hand without provenance",
+      "severity": "medium",
+      "confidence": "medium",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "data/releases.json",
+          "line_start": 536,
+          "line_end": 536,
+          "quote": "\"detail\": \"versions present in history but unpublished: ['5.6.1']\"",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "data/releases.json",
+          "line_start": 11,
+          "line_end": 11,
+          "quote": "\"had_provenance_before_latest\": false,",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/workflows.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "releases.json shows 5.6.1 was published to npm and later removed. 5.6.2 followed on 2025-09-08 with only a version bump (commit 51557784), which fits a release made to replace a bad one. The timing matches the September 2025 phishing of an npm maintainer account, when malicious chalk 5.6.1 was pushed to the registry. That link comes from public reporting, not from this run's data, which is why confidence is medium. The current target, 6.0.1, is not affected. Its gitHead 47fc05ab is on main and tagged v6.0.1, and all 12 files in the artifact are identical to the tagged tree. The weakness that remains is how releases are published. No version has npm provenance, including 6.0.0 and 6.0.1. The only workflow (.github/workflows/main.yml) runs tests and has no publish step. So publishing still depends on one maintainer's npm credentials and a manual publish, which is the path abused in 2025. A benign reading of the missing version, such as a routine yank, is possible. It does not change the publishing-path point.",
+      "recommendation": "Pin chalk to 6.0.1 or 5.6.2 or later with a lockfile and integrity hashes, and never resolve 5.6.1. Watch for future releases with no matching tag or gitHead. Ask upstream to adopt npm trusted publishing with provenance.",
+      "notes": []
+    },
+    {
+      "id": "F-2",
+      "checkpoint": "reputation",
+      "requirement": "R6",
+      "title": "Maintainer declined Staged Publishing in 2026; releases rely on one npm publisher with manual 2FA and no provenance",
+      "severity": "medium",
+      "confidence": "medium",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "url",
+          "url": "https://github.com/chalk/chalk/issues/685",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "data",
+          "ref": "data/reputation.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Issue #685 (opened 2026-06-20) notes that chalk has about 445M weekly downloads, a single npm publisher and no OIDC provenance. It cites the 2026 axios, TanStack and @redhat-cloud-services compromises and proposes npm Staged Publishing. On 2026-07-25 the maintainer replied that it is 'not much of an improvement over using manual 2FA code input like I do now' and closed the issue. packages.json agrees: the 6.0.1 release lists no SLSA provenance or attestations, and Scorecard detects no publishing workflow. The Sept 2025 incident succeeded by phishing an npm account that had 2FA, so manual TOTP 2FA has already been bypassed in this package family. This is a reasoned maintainer decision, not misconduct. Still, a phishing-based takeover of a single high-value publisher remains a credible threat, so I flagged it as medium.",
+      "recommendation": "Consume chalk through a lockfile with integrity hashes and a minimum release-age (cooldown) policy. Monitor new chalk versions with a registry-monitoring tool such as Socket or OSV before upgrading.",
+      "notes": []
+    },
+    {
+      "id": "B-2",
+      "checkpoint": "dependencies",
+      "requirement": "R1",
+      "title": "No lockfile and floating caret ranges for dev/CI dependencies; CI runs unpinned npm install",
+      "severity": "low",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/.npmrc",
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "package-lock=false",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "src/.github/workflows/main.yml",
+          "line_start": 20,
+          "line_end": 20,
+          "quote": "      - run: npm install",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "src/.github/workflows/main.yml",
+          "line_start": 16,
+          "line_end": 17,
+          "quote": "      - uses: actions/checkout@v7",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Lockfiles are deliberately turned off. Every CI run and every contributor setup resolves the latest matching versions of 11 dev dependencies (xo, ava, c8, typescript, execa and others) and their trees, so a compromised dev dependency would be pulled into CI right away. Actions are pinned by tag, not SHA (Scorecard Pinned-Dependencies 0). The workflow has no publish step and its token has no write permissions, so the reach is limited to the maintainer's and contributors' machines and CI, not consumers. This is a common, deliberate choice for small libraries, hence low severity.",
+      "recommendation": "Consumers: no action. Maintainers: consider committing a lockfile, or using npm ci with one in CI, and pinning actions by commit SHA.",
+      "notes": []
+    },
+    {
+      "id": "C-4",
+      "checkpoint": "code_malware",
+      "requirement": "R1",
+      "title": "CI workflow has no permissions block and uses tag-pinned first-party actions",
+      "severity": "low",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/.github/workflows/main.yml",
+          "line_start": 16,
+          "line_end": 16,
+          "quote": "      - uses: actions/checkout@v7",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/workflows.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "The only workflow runs npm install and npm test on push and pull_request. It has no privileged triggers (no pull_request_target or workflow_run), uses no secrets and has no publish step, so it is not a meaningful route to compromising the release. It has no explicit permissions block, and actions/checkout and actions/setup-node are pinned by tag, not by SHA. Both are hygiene issues.",
+      "recommendation": "Optional hardening: add 'permissions: contents: read' and pin the actions to commit SHAs.",
+      "notes": []
+    },
+    {
+      "id": "E-4",
+      "checkpoint": "stability",
+      "requirement": "R4",
+      "title": "Weak repository governance controls per OpenSSF Scorecard (4.1/10)",
+      "severity": "low",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/health.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "file",
+          "path": "src/.github/workflows/main.yml",
+          "line_start": 16,
+          "line_end": 16,
+          "quote": "      - uses: actions/checkout@v7",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/workflows.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Branch-Protection=0, Code-Review=3 (9/30 changesets approved), Token-Permissions=0 (the workflow has no permissions block), Pinned-Dependencies=0 (only first-party actions, pinned by tag rather than SHA), SAST=0, Fuzzing=0, CII-Best-Practices=0. Dangerous-Workflow=10 and Binary-Artifacts=10. The only workflow runs on push/pull_request (no privileged triggers) and only runs npm install/test, so the practical CI risk is small. Lack of branch protection and review means the main maintainer can push unreviewed code directly, which is typical of single-maintainer projects.",
+      "recommendation": "Low priority. If chalk is critical to you, pin versions and diff releases. Upstream could add a 'permissions: contents: read' block and branch protection.",
+      "notes": []
+    },
+    {
+      "id": "G-2",
+      "checkpoint": "contributors",
+      "requirement": "R8",
+      "title": "Single person holds publish and merge control (bus factor 1, sole npm maintainer, no branch protection)",
+      "severity": "low",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/health.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "health.json reports bus_factor_12m=1 and bus_factor_24m=1, top maintainer share 0.83 over 24 months, and only 2 active authors in 12 months. The Scorecard checks report Branch-Protection 0 and Code-Review 3 (9/30 approved changesets). releases.json lists a single npm maintainer. The concentration is in a long-established account, and xz_precondition is not triggered (activity has not declined, and there are no fast-rising newcomers). It is still a governance single point of failure: one compromised credential or one departure affects the whole release path.",
+      "recommendation": "Watch for new npm maintainers or publishers on future releases and review each upgrade's diff. Consider an internal mirror with a delay before new versions are accepted.",
+      "notes": []
+    },
+    {
+      "id": "F-1",
+      "checkpoint": "reputation",
+      "requirement": "R6",
+      "title": "Historical account takeover: chalk@5.6.1 was published with crypto-stealing malware (Sept 2025). The incident is resolved and does not affect v6.0.1",
+      "severity": "low",
+      "confidence": "high",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "url",
+          "url": "https://github.com/chalk/chalk/issues/656",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://advisories.gitlab.com/npm/chalk/GHSA-2v46-p5h4-248w/",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://news.ycombinator.com/item?id=45169657",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://www.theregister.com/2025/09/08/dev_falls_for_phishing_email",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://www.sonatype.com/blog/npm-chalk-and-debug-packages-hit-in-software-supply-chain-attack",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "data",
+          "ref": "data/reputation.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "This is a credible, widely corroborated incident. On 2025-09-08 a co-maintainer's npm account was phished. The attacker published chalk@5.6.1 and several sibling packages (ansi-styles, supports-color, strip-ansi and others) containing browser-side code that hijacked crypto wallet transactions. Sources include the in-repo issue #656 (44 comments, retitled RESOLVED), GHSA-2v46-p5h4-248w (OSV MAL entry), Aikido, Sonatype, Semgrep, Checkmarx and The Register, plus a 1372-point HN thread in which the compromised maintainer acknowledged the takeover. According to the lead maintainer, the malicious versions were live for about 2 hours. npm removed them, clean 5.6.2 was published, and the compromised account was removed. No formal postmortem was published; third-party write-ups fill that gap. The target v6.0.1 (published 2026-09-27) is not affected, and no advisory was found for any version other than 5.6.1. The incident was resolved quickly and is over a year old, so on its own it is low residual risk. Its relevance today is the publishing model it exposed (see F-2).",
+      "recommendation": "Make sure no lockfile resolves chalk to 5.6.1 or to the other packages compromised on 2025-09-08. Pin exact versions with integrity hashes.",
+      "notes": []
+    },
+    {
+      "id": "B-3",
+      "checkpoint": "dependencies",
+      "requirement": "R1",
+      "title": "Abandoned dev dependency matcha ^0.7.0 used for benchmarks",
+      "severity": "low",
+      "confidence": "medium",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/package.json",
+          "line_start": 61,
+          "line_end": 61,
+          "quote": "\"matcha\": \"^0.7.0\",",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        }
+      ],
+      "verified": true,
+      "rationale": "matcha is an old benchmarking tool that has not been updated in many years, and it brings an old transitive tree into developer installs. It is used only by the 'bench' script, is dev-only, and does not ship to consumers. Its staleness comes from general knowledge, not from the data in this run, hence medium confidence.",
+      "recommendation": "Maintainers could replace it with a maintained benchmark tool such as tinybench. Consumers are not affected.",
+      "notes": []
+    },
+    {
+      "id": "D-2",
+      "checkpoint": "commit_forensics",
+      "requirement": "R2",
+      "title": "Three older published versions have gitHeads that are on no branch",
+      "severity": "low",
+      "confidence": "medium",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/history.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "The gitHeads of 2.4.2 (9776a2ae), 4.1.1 (89e9e3a5) and 4.1.2 (95d74cbe) exist in the clone but are on no branch, and their tags are orphaned. Tags v1.1.2 and v1.1.3 are also orphaned. This is the shape of an imposter commit. The benign reading is more likely here: these are maintenance releases for older major lines, cut from branches that were later deleted. The tags are from the maintainers of that period, and Software Heritage reports no rewritten tags. None of these versions is the target.",
+      "recommendation": "Informational for 6.x users. If you depend on 2.x or 4.x, compare the published tarball with the tagged commit before trusting it.",
+      "notes": []
+    },
+    {
+      "id": "F-3",
+      "checkpoint": "reputation",
+      "requirement": "R6",
+      "title": "Ongoing typosquatting of the chalk name (chalk-tempalte, chalk-node, chalk-utils, chalk-ultra, chlklib)",
+      "severity": "low",
+      "confidence": "medium",
+      "status": "flagged",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "url",
+          "url": "https://socket.dev/blog/author-typosquatting-on-npm",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://socket.dev/blog/kill-switch-hidden-in-npm-packages-typo-squatting-chalk-and-chokidar",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://osv.dev/vulnerability/MAL-2026-6470",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://www.theregister.com/cyber-crime/2026/05/18/shai-hulud-copycat-hits-another-npm-package/5242180",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Security vendors (Socket, OSV MAL entries, The Register) report several malicious look-alike packages in 2024-2026 that target chalk users through name confusion: chalk-node impersonated the maintainer, chalk-tempalte carried a Shai-Hulud copycat, and chlklib, chalk-utils and chalk-ultra used install-time payloads. packages.json also lists 7 other packages that claim this repo (e.g. @srdstore/chalk, @kenzdev/chalk). These do not implicate the genuine chalk package; the risk is that a dependency typo pulls in a look-alike. These details come from search snippets; I did not open each advisory.",
+      "recommendation": "Check that the dependency name is exactly 'chalk' from registry.npmjs.org, and block unscoped look-alikes in the package policy.",
+      "notes": []
+    },
+    {
+      "id": "A-1",
+      "checkpoint": "advisories",
+      "requirement": "R3",
+      "title": "Known-malware advisory MAL-2025-46969 / GHSA-2v46-p5h4-248w affects only chalk 5.6.1, not the scanned 6.0.1",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/intel.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "file",
+          "path": "src/package.json",
+          "line_start": 3,
+          "line_end": 3,
+          "quote": "\"version\": \"6.0.1\",",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "url",
+          "url": "https://github.com/advisories/GHSA-2v46-p5h4-248w",
+          "verified": true,
+          "check": "url format only"
+        }
+      ],
+      "verified": true,
+      "rationale": "Both malware_hits point at the project's own npm package. The GitHub malware advisory gives the affected range as exactly '= 5.6.1'. OSV lists MAL-2025-46969 under all_version_vuln_ids, but latest_version_vuln_ids for 6.0.1 is empty. Version 5.6.1 no longer appears in the registry version list in packages.json (5.6.0 is followed by 5.6.2), so it appears to have been unpublished. The scanned tag declares version 6.0.1 and has no runtime dependencies. A Grep of src/ found none of the payload markers that public reports describe for the 5.6.1 injection (ethereum wallet hooks, obfuscated _0x identifiers). The malware hit is real, but it is historical and does not apply to the version assessed here.",
+      "recommendation": "Make sure no lockfile in consuming projects still resolves chalk@5.6.1. If one does, treat that machine or build as exposed. Using 6.0.1 is not affected by this advisory.",
+      "notes": []
+    },
+    {
+      "id": "A-3",
+      "checkpoint": "advisories",
+      "requirement": "R7",
+      "title": "No published vulnerabilities affect 6.0.1; security policy present",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/intel.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "file",
+          "path": "src/.github/security.md",
+          "line_start": 3,
+          "line_end": 3,
+          "quote": "To report a security vulnerability, please submit it [here](https://github.com/chalk/chalk/security/advisories/new).",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        }
+      ],
+      "verified": true,
+      "rationale": "The data lists no github_advisories_for_project, repo_security_advisories, commit_vulnerabilities or KEV CVEs. The only advisory against the package is the malware entry for 5.6.1 (see A-1). OSV reported no errors. A security policy points reporters to GitHub private advisories.",
+      "recommendation": "None required.",
+      "notes": []
+    },
+    {
+      "id": "B-1",
+      "checkpoint": "dependencies",
+      "requirement": "R1",
+      "title": "Published package has zero runtime dependencies; ansi-styles and supports-color are vendored in-tree",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/package.json",
+          "line_start": 15,
+          "line_end": 15,
+          "quote": "\"#ansi-styles\": \"./source/vendor/ansi-styles/index.js\",",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "src/source/vendor/supports-color/index.js",
+          "line_start": 1,
+          "line_end": 3,
+          "quote": "import process from 'node:process';",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/dependencies.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "package.json has no 'dependencies' block, only devDependencies. deps.dev reports dependency_graph_size 0 for chalk@6.0.1. The vendored modules import only Node built-ins (node:process, node:os, node:tty). The published package declares no install hooks, non-registry sources or custom registries (.npmrc only sets package-lock=false). Consumers therefore take on no transitive supply-chain surface beyond chalk itself.",
+      "recommendation": "No action needed for consumers. The supply-chain risk sits in the chalk package itself (its publishing account and release integrity), which other checkpoints cover.",
+      "notes": []
+    },
+    {
+      "id": "B-5",
+      "checkpoint": "dependencies",
+      "requirement": "R5",
+      "title": "Project licensed MIT; no runtime dependencies to license-check",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/license",
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "MIT License",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "src/package.json",
+          "line_start": 5,
+          "line_end": 5,
+          "quote": "\"license\": \"MIT\",",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/licenses.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "The license file is the standard MIT text, with no Commons Clause, extra terms or NOTICE file. The package.json and the npm registry (6.0.1) both say MIT. The vendored ansi-styles and supports-color are by the same author and are MIT upstream. They carry no separate license file in source/vendor, but the top-level MIT notice ships with the package. The package has no runtime dependencies, so licenses.attention is empty. All devDependencies are build and test tools that are not distributed. Commercial view: distribution, SaaS and internal use are all fine if the copyright and permission notice is kept. This is not legal advice.",
+      "recommendation": "Keep the MIT copyright notice in distributed bundles, for example in third-party notices.",
+      "notes": []
+    },
+    {
+      "id": "C-1",
+      "checkpoint": "code_malware",
+      "requirement": "R3",
+      "title": "No install-time or build-time execution path in the published package",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/package.json",
+          "line_start": 25,
+          "line_end": 25,
+          "quote": "\"test\": \"xo && c8 ava && tsc --noEmit --types node source/index.d.ts\",",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "package.json declares only test and bench scripts, with no preinstall, install, postinstall or prepare hooks. releases.json reports published_lifecycle_scripts as empty and install_scripts as null for every version. The repository has no setup.py, build.rs, binding.gyp, Makefile, Dockerfile or .pth files. .npmrc only disables the lockfile.",
+      "recommendation": "None needed.",
+      "notes": []
+    },
+    {
+      "id": "C-2",
+      "checkpoint": "code_malware",
+      "requirement": "R3",
+      "title": "Published npm artifact chalk@6.0.1 is identical to the tagged source",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "The artifact comparison against gitHead 47fc05abd46171b235e24174cd2dba83d25bf037 found that all 12 artifact files are identical, with no modified files, no files that exist only in the artifact, and no unexpected code. The gitHead commit exists on main.",
+      "recommendation": "None needed.",
+      "notes": []
+    },
+    {
+      "id": "C-3",
+      "checkpoint": "code_malware",
+      "requirement": "R3",
+      "title": "Runtime source matches the stated purpose: no network, eval, process spawning, file writes or credential access",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/source/vendor/supports-color/index.js",
+          "line_start": 1,
+          "line_end": 3,
+          "quote": "import process from 'node:process';",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "src/source/vendor/supports-color/browser.js",
+          "line_start": 13,
+          "line_end": 13,
+          "quote": "if (/\\b(?:Chrome|Chromium)\\//.test(globalThis.navigator.userAgent)) {",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        }
+      ],
+      "verified": true,
+      "rationale": "I read every runtime file in full: source/index.js, utilities.js, vendor/ansi-styles/index.js, vendor/supports-color/index.js and browser.js. The only imports are node:process, node:os and node:tty, plus internal modules. The code reads environment variables (FORCE_COLOR, TERM, CI, COLORTERM, TERM_PROGRAM and similar), argv flags, os.release() and the browser user agent. It uses them only to choose a color-support level and sends nothing anywhere. Grep found no fetch, http, eval, new Function, child_process, Buffer/atob decoding, fromCharCode or writeFile. There are no encoded blobs, minified or long-line files, binaries, or hidden Unicode (inventory.json shows no leads).",
+      "recommendation": "None needed.",
+      "notes": []
+    },
+    {
+      "id": "D-3",
+      "checkpoint": "commit_forensics",
+      "requirement": "R2",
+      "title": "All 9 triaged patches in the window do what their messages say; no malicious or suspicious changes",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "data/diffs/678e5505458d0cf40134e205aed4454e0eeac45c.patch",
+          "line_start": 42,
+          "line_end": 42,
+          "quote": "-      - uses: codecov/codecov-action@v2",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "data/diffs/8960ada92ca0f9220c8863495bae78dcc0c323ee.patch",
+          "line_start": 18,
+          "line_end": 18,
+          "quote": "+To report a security vulnerability, please submit it [here](https://github.com/chalk/chalk/security/advisories/new).",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/history.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "I read all 9 patches. CI changes: actions/checkout and setup-node major-version bumps, Node matrix changes, and removal of the codecov step. None adds a publish step, widens token permissions or adds secrets. package.json changes: engines moved to Node 22 or later, devDependency upgrades, the ava/matcha/tsd test and benchmark tools swapped for node:test, node:bench and tsc, and an xo lint ignore for source/vendor. No install or lifecycle scripts were added, and no runtime dependencies were added. The source changes are a performance refactor of level handling and color-model converters, stricter FORCE_COLOR parsing, and a fix for coercion of two arguments. None of them adds network, file-system, process or eval calls, and none is obfuscated. The security.md change moves vulnerability reports from Tidelift to GitHub private advisories on the chalk/chalk repo itself, which is plausible maintainer housekeeping. Some author dates come months before their commit dates (77126fba, 678e5505). Together with the force-pushes, this fits a maintainer rebasing local work.",
+      "recommendation": "None.",
+      "notes": []
+    },
+    {
+      "id": "D-4",
+      "checkpoint": "commit_forensics",
+      "requirement": "R2",
+      "title": "Release tags, history and the published artifact are consistent; force-pushes affected only unreleased commits",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/history.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/releases.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Software Heritage visits on 2026-05-18 and 2026-11-26 show no rewritten tags and no missing refs, and default_branch_rewritten is false. The 7 force-pushes to main (2024-08 and 2026-07-23) were all by the long-time sole maintainer account. All came before the next tagged release, and every tag since v4.1.0 is reachable from main. Every published version from 4.1.0 to 6.0.1 has a matching tag and a gitHead on main, except the gitHeads covered in D-2. The 6.0.1 artifact matches its tagged tree exactly. About 33% of commits are verified, and these are all GitHub web merges of PRs. The maintainer's local commits and annotated tags have never been signed, so this is long-standing practice, not a regression. Newcomer commits (mdhamed238: typo fixes and a 2-argument call optimisation) came in through PRs and touched no sensitive paths.",
+      "recommendation": "None. Signing commits and tags would strengthen provenance but is not required.",
+      "notes": []
+    },
+    {
+      "id": "E-1",
+      "checkpoint": "stability",
+      "requirement": "R4",
+      "title": "Project is alive and maintained as a mature, essentially finished library",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/health.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/repo.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Not archived, disabled or a fork; repo age about 13 years; last push 42 days ago; latest release 68 days ago (median 100 days between releases). Commits in the last 12 months (13) are slightly up on the previous 12 (10). There is 1 open issue and none unanswered for more than 30 days; median time to close recent issues is about 0 days (130 closed issues, 70 closed PRs). Low commit volume fits a small, complete library with occasional maintenance, not abandonment. Scorecard Maintained=4 reflects low volume, not neglect.",
+      "recommendation": "No action needed. Keep tracking release cadence.",
+      "notes": []
+    },
+    {
+      "id": "E-5",
+      "checkpoint": "stability",
+      "requirement": "R4",
+      "title": "Security policy with private reporting channel; organization ownership; funding in place",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "file",
+          "path": "src/.github/security.md",
+          "line_start": 3,
+          "line_end": 3,
+          "quote": "To report a security vulnerability, please submit it [here](https://github.com/chalk/chalk/security/advisories/new).",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "file",
+          "path": "src/.github/funding.yml",
+          "line_start": 3,
+          "line_end": 3,
+          "quote": "tidelift: npm/chalk",
+          "verified": true,
+          "check": "path, lines and quote verified"
+        },
+        {
+          "type": "data",
+          "ref": "data/health.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "SECURITY policy points to GitHub private vulnerability reporting (Scorecard Security-Policy=9). The repo is owned by the 'chalk' Organization. Funding is set up through GitHub Sponsors, Open Collective and Tidelift (commercial maintenance support). There is a code of conduct and contributing guide, and community profile health is 75%. No end-of-life data applies (end_of_life=null), which is normal for a library.",
+      "recommendation": "None.",
+      "notes": []
+    },
+    {
+      "id": "G-3",
+      "checkpoint": "contributors",
+      "requirement": "R8",
+      "title": "Release and maintainer accounts are long-established, publicly active and consistent with tags",
+      "severity": "info",
+      "confidence": "high",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/contributors.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/history.json",
+          "verified": true,
+          "check": "file exists"
+        },
+        {
+          "type": "data",
+          "ref": "data/health.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "The sole publisher and tagger of recent releases, sindresorhus, is a GitHub account created in 2009 with a first commit here in 2013. It has 1,149 public repos, membership in many established orgs including the chalk org, public signing keys, and broad recent activity elsewhere. Historical taggers (Josh Junon, Joshua Appelman) are long-standing accounts. All 30 sampled top contributors' accounts still exist, and none has flags. Authors in the review window are long-standing accounts or small drive-by contributors (mdhamed238, rhodes-b, r4h33q) with 1-2 commits each and no release or merge rights. Nothing shows a new or low-footprint account gaining influence. Web searches for the maintainer login plus compromise or malicious-package terms found no compromise of the sindresorhus account; it appears in reporting only as the responder. A search for chalk 6.x compromises found only typosquat packages (chalk-ultra, chalk-pack, etc.) in OSV, not the official package.",
+      "recommendation": "No action beyond normal upgrade review.",
+      "notes": []
+    },
+    {
+      "id": "F-4",
+      "checkpoint": "reputation",
+      "requirement": "R6",
+      "title": "No incident, CVE or abandonment signal found for the genuine chalk package in 2026; strong adoption signals",
+      "severity": "info",
+      "confidence": "medium",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "url",
+          "url": "https://security.snyk.io/package/npm/chalk",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://socket.dev/npm/package/chalk/overview/6.0.1",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://nodejs.org/uk/blog/migrations/chalk-to-styletext",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "url",
+          "url": "https://tidelift.com/funding/github/npm/chalk",
+          "verified": true,
+          "check": "url format only"
+        },
+        {
+          "type": "data",
+          "ref": "data/reputation.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "Searches covered: \"chalk/chalk\", chalk npm security incident 2026, chalk malware/compromised/backdoor, chalk vulnerability CVE, chalk alternative/deprecated/abandoned 2026, site:reddit.com chalk npm, and chalk 6.0.0/6.0.1. The only advisory for real chalk is the 5.6.1 malware entry; no traditional CVE exists. Nothing reports 6.0.0 or 6.0.1 as malicious. The remaining chatter is ordinary noise: complaints about the 2022 ESM-only switch and disabled issues (HN 30034434), debate over NO_COLOR versus FORCE_COLOR, and terminfo criticism. Stack Overflow questions are about ESM require errors. Positive signals: about 23k GitHub stars, a dependency of a very large share of the npm ecosystem, Tidelift-funded, an active maintainer (Scorecard Maintained 8/10), and a published security policy. Node.js publishes a migration guide to the built-in util.styleText as an optional alternative, which is not a sign of abandonment. Reddit returned no results through search.",
+      "recommendation": "No action needed beyond F-1 to F-3.",
+      "notes": []
+    },
+    {
+      "id": "B-4",
+      "checkpoint": "dependencies",
+      "requirement": "R1",
+      "title": "Seven other registry packages claim the chalk repository (scoped republishes)",
+      "severity": "info",
+      "confidence": "low",
+      "status": "clean",
+      "hard_gate": null,
+      "hard_gate_candidate": null,
+      "evidence": [
+        {
+          "type": "data",
+          "ref": "data/packages.json",
+          "verified": true,
+          "check": "file exists"
+        }
+      ],
+      "verified": true,
+      "rationale": "deps.dev lists packages such as @depup/chalk, @npm2cjs/chalk and @srdstore/chalk whose metadata points at this repo. These are typical scoped republish or CJS-conversion copies of a very popular package. They are not dependencies of the target, and this checkpoint did not analyse them. The official package is confirmed as unscoped 'chalk' on registry.npmjs.org, whose repository field matches.",
+      "recommendation": "Install the unscoped 'chalk' package from the public npm registry, not the scoped look-alikes.",
+      "notes": []
+    }
+  ],
+  "hard_gate_candidates": [],
+  "injection_attempts": [],
+  "unassessable": [],
+  "coverage": {
+    "failed_collectors": [],
+    "missing_scanners": [
+      "osv-scanner",
+      "guarddog",
+      "malcontent",
+      "secrets"
+    ],
+    "checkpoint_problems": [],
+    "repo_forensics": {
+      "status": "not_installed",
+      "mode": "auto",
+      "license_notice": null
+    }
+  }
+}
