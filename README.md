@@ -208,7 +208,10 @@ Optional environment variables: `GITHUB_TOKEN` (else the `gh` token is used), `S
 ## Development
 
 ```
-uv run pytest
+uv run ruff check
+uv run ruff format --check
+uv run pylint src scripts container tests
+uv run pytest -q -p no:cacheprovider
 ```
 
 See [PROVENANCE.md](PROVENANCE.md) for the clean-room note.
