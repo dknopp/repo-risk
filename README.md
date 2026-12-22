@@ -8,9 +8,9 @@ sandbox (see [Deep mode](#deep-mode)).
 
 | | Requirement | How it is checked |
 |---|---|---|
-| R1 | Supply chain | Lockfile inventory, deps.dev graph, non-registry sources, install-script deps, typosquat review, CI publishing paths |
+| R1 | Supply chain | Dependency inventory (osv-scanner), deps.dev graph, non-registry sources, install-script deps (GuardDog in deep mode, Socket), typosquat review, CI publishing paths |
 | R2 | Fraudulent / malicious commits | Commit triage + diff review, signing regressions, orphan / rewritten tags (Software Heritage), force pushes, registry publisher changes, provenance loss, published artifact vs git tree |
-| R3 | Malware / spyware | Semantic review of build/install scripts, artifacts, regex leads, hidden Unicode, agent-instruction files; OSV `MAL-` and GitHub malware advisories; optional GuardDog, malcontent, repo-forensics |
+| R3 | Malware / spyware | Semantic review of build/install scripts, artifacts, regex leads, hidden Unicode, agent-instruction files; OSV `MAL-` and GitHub malware advisories; GuardDog (deep mode), optional malcontent, repo-forensics |
 | R4 | Project stability | Activity, releases, bus factor, issue responsiveness, OpenSSF Scorecard, security policy, funding, end-of-life, "xz precondition" |
 | R5 | License commercial-friendliness | Project license files + SPDX licenses of every dependency (deps.dev), classified; separate verdict, not legal advice |
 | R6 | Online reputation | Hacker News, Stack Exchange, in-repo issue search, web search (incl. Reddit via search snippets) |
@@ -35,7 +35,8 @@ sandbox (see [Deep mode](#deep-mode)).
 Design choices:
 
 - **Nothing from the target runs.** No package manager, build, test, hook or script. Optional
-  scanners are only used in static modes (`osv-scanner scan`, never `fix`).
+  scanners are only used in static modes (`osv-scanner scan`, never `fix`, with repo-risk's own
+  config so the project cannot hide packages).
 - **Quarantined analysis.** The orchestrator (which has a shell) never reads repository
   content; the subagents that do have no shell and no write access. Prompt-injection attempts
   are reported as findings.
@@ -75,7 +76,7 @@ domains of the dependencies' maintainers, already public registry data. Turn it 
 `deep.guarddog_whois: false`. Check the sandbox on your machine:
 
 ```
-python -I scripts/sandbox.py doctor
+uv run --locked --no-dev --no-build python -I scripts/sandbox.py doctor
 ```
 
 **Resolving without executing.** Only manifest files are copied into the resolver (so a
@@ -84,7 +85,9 @@ or run anything), and resolvers run with scripts and builds off: `npm install
 --package-lock-only --ignore-scripts`, `uv pip compile --no-build` (refuses source-only
 packages rather than building them), `go mod download` with `GOTOOLCHAIN=local` and
 `GOPROXY` limited to proxy.golang.org, `cargo generate-lockfile`. Maven and Gradle are not
-resolved because their resolution runs build logic. The project's own published package is
+resolved in the sandbox because their resolution runs build logic. Instead, in both modes,
+osv-scanner resolves `pom.xml` (and unpinned `requirements.txt`) through deps.dev, which runs
+nothing. The generated lockfiles are inventoried by osv-scanner too. The project's own published package is
 also installed the way an end user gets it (the **consumer tree**), scripts off. For PyPI
 that means binary wheels only; an offline step unpacks just each wheel's `*.dist-info/`
 metadata (never code) so Syft catalogs the tree like an installed `site-packages`.
@@ -115,7 +118,7 @@ Project-controlled suppressions are disabled (`.semgrepignore`, `nosemgrep`, `zi
 [container/Containerfile.tools](container/Containerfile.tools), where every binary is
 checked against a pinned SHA-256 and Python tools install from hash-locked requirements. The
 first deep run pulls and builds about 3-4 GB (10-20 minutes); later runs reuse them. To
-prepare ahead: `python -I scripts/sandbox.py build`. Built images are tagged with a hash of
+prepare ahead: `uv run --locked --no-dev --no-build python -I scripts/sandbox.py build`. Built images are tagged with a hash of
 their Containerfile and locked inputs, so changing a pin always triggers a rebuild. The
 scanner image is linux/amd64 today.
 
@@ -125,7 +128,12 @@ container escape would land in a throwaway VM rather than one you use for other 
 
 ## Install
 
-Requirements: Python 3.11+, git, and (recommended) the `gh` CLI logged in for API rate limits.
+Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), git, and (recommended) the `gh` CLI logged in for API rate limits.
+
+repo-risk runs its scripts with `uv run --locked`, which builds its own environment in the plugin
+folder from [uv.lock](uv.lock) on first use. Its only runtime dependency is
+[zizmor](https://github.com/zizmorcore/zizmor) (MIT, GitHub Actions analysis), pinned to an exact
+version with every wheel hash-checked; nothing is built from source (`no-build`).
 
 ```
 /plugin marketplace add dknopp/repo-risk
@@ -134,18 +142,35 @@ Requirements: Python 3.11+, git, and (recommended) the `gh` CLI logged in for AP
 
 Then `/repo-risk https://github.com/owner/repo`.
 
+### Pinned host tools
+
+Binary tools that lite-mode checks run on your machine are pinned in
+[config/host-tools.json](config/host-tools.json) (exact version, and a size and SHA-256 per OS
+and CPU for Linux, Windows and macOS). On first use repo-risk downloads each one from its GitHub
+release into `~/.repo-risk/tools/`, checks the hash before installing it, and re-checks it
+before every run, so a modified binary is reinstalled and never run. To fetch them ahead of
+time, or to see their state:
+
+```
+uv run --locked --no-dev --no-build python -I scripts/host_tools.py install
+uv run --locked --no-dev --no-build python -I scripts/host_tools.py status
+```
+
 ### Lite mode: optional host-installed scanners
 
 Without a container engine, repo-risk can use these if you install them yourself, pinned to a
 version you have verified (deep mode does not need them):
 
-- OSV-Scanner (Apache-2.0): https://github.com/google/osv-scanner
-- GuardDog (Apache-2.0): `pipx install guarddog`
 - malcontent (Apache-2.0): https://github.com/chainguard-dev/malcontent (Linux/macOS)
 - Betterleaks or Gitleaks (MIT)
 
 After the March 2026 Trivy compromise, install scanners from release assets you verify by
 checksum, not from mutable tags.
+
+GuardDog is not run on the host, even if installed. It downloads and unpacks every dependency,
+and crafted archives have given it path-traversal-to-RCE and zip-bomb bugs (CVE-2026-22871,
+CVE-2026-22870), so it runs only inside the deep-mode container. Lite mode therefore has no
+per-dependency install-script check.
 
 ### Optional: repo-forensics
 
@@ -178,12 +203,12 @@ Optional environment variables: `GITHUB_TOKEN` (else the `gh` token is used), `S
   port-43 WHOIS (e.g. Google's .dev/.app, RDAP only) or whose server name lacks "whois".
 - Malicious-commit and contributor findings are leads for humans, not proof.
 - Runtime-only behaviour can be missed because nothing is executed.
-- Text-level YAML analysis of workflows; reusable workflows are not expanded.
+- Workflow analysis (zizmor) runs offline, so audits that need the GitHub API (impostor commits, known-vulnerable actions) are skipped.
 
 ## Development
 
 ```
-python -m unittest discover -s tests -v
+uv run pytest
 ```
 
 See [PROVENANCE.md](PROVENANCE.md) for the clean-room note.

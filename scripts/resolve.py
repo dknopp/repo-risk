@@ -36,9 +36,9 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import lockfiles  # noqa: E402
 import resolve_consumers  # noqa: E402
 from common import Run, Status, load_config, log, main_guard, own_packages, read_text, run_from_argv, walk_files  # noqa: E402
+from dependencies import Inventory, OsvScanner, PackageId, Sighting  # noqa: E402
 from sandbox import Sandbox, SandboxError, detect_engine, read_egress_log  # noqa: E402
 
 TEST_DIR = re.compile(r"(^|/)(test|tests|__tests__|fixtures?|examples?|samples?|testdata|benchmarks?|docs?)(/|$)", re.I)
@@ -124,7 +124,8 @@ class Resolver:
         self.max_manifests = int(self.deep.get("max_manifests_per_ecosystem", 8))
         self.stage = run.root / "resolve"
         self.items: list = []
-        self.inventory = lockfiles.Inv()
+        self.inventory = Inventory()
+        self.lockfiles: list[str] = []  # resolved lockfiles (run-relative), inventoried by osv-scanner
         self.files = list(walk_files(run.src, skip_dirs=SKIP)) if run.src.is_dir() else []
         self.fileset = set(self.files)
 
@@ -161,6 +162,11 @@ class Resolver:
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
         return read_text(dest, 64 << 20)
+
+    def keep_lockfile(self, path: Path, rel: str) -> None:
+        """Copy a resolved lockfile into the run directory at rel, to be inventoried by osv-scanner."""
+        self.keep(path, rel)
+        self.lockfiles.append(rel)
 
     def record_output(self, record: dict, limit: int = 4 << 20) -> str:
         """The captured stdout of a sandbox run."""
@@ -208,7 +214,7 @@ class Resolver:
             )
             if lock.is_file():
                 rel = f"resolved/npm/{label}/package-lock.json"
-                lockfiles.parse_package_lock(self.inventory, rel, self.keep(lock, rel))
+                self.keep_lockfile(lock, rel)
                 item["lockfile"] = rel
             else:
                 item["status"] = Status.FAILED
@@ -258,7 +264,7 @@ class Resolver:
             resolved = work / "resolved.txt"
             if resolved.is_file():
                 lock_rel = f"resolved/pypi/{label}/requirements.resolved.txt"
-                lockfiles.parse_requirements(self.inventory, lock_rel, self.keep(resolved, lock_rel))
+                self.keep_lockfile(resolved, lock_rel)
                 item["lockfile"] = lock_rel
             else:
                 item["status"] = Status.FAILED
@@ -277,8 +283,10 @@ class Resolver:
                 continue
             if module.get("Main") or not module.get("Version"):
                 continue
+            # `go list -m -json` is Go's own module graph: recorded as reported, versions without the "v"
             self.inventory.add(
-                "Go", module["Path"], module["Version"], f"resolved/go/{label}", direct=not module.get("Indirect")
+                PackageId("Go", module["Path"], module["Version"].removeprefix("v")),
+                Sighting(f"resolved/go/{label}", direct=not module.get("Indirect"), resolution="go list -m"),
             )
             count += 1
         return count
@@ -364,7 +372,7 @@ class Resolver:
         lock = work / "Cargo.lock"
         if lock.is_file():
             rel = f"resolved/cargo{'-consumer' if kind == 'consumer_tree' else ''}/{label}/Cargo.lock"
-            lockfiles.parse_toml_packages(self.inventory, rel, self.keep(lock, rel), "crates.io")
+            self.keep_lockfile(lock, rel)
             item["lockfile"] = rel
         else:
             item["status"] = Status.FAILED
@@ -420,7 +428,8 @@ def main() -> None:
                 log(f"resolve: {label} failed: {error}")
     finally:
         sandbox.cleanup()
-    deps = sorted(resolver.inventory.deps.values(), key=lambda dep: (dep["ecosystem"], dep["name"], dep["version"]))
+    osv_record = OsvScanner(run).scan_lockfiles(resolver.inventory, resolver.lockfiles, "osv-scanner-resolved")
+    deps = resolver.inventory.sorted_deps()
     denied = [
         dict(attempt, step=item.get("manifest") or item.get("manifest_dir") or item.get("package"))
         for item in resolver.items
@@ -432,8 +441,9 @@ def main() -> None:
             "items": resolver.items,
             "dependency_count": len(deps),
             "dependencies": deps,
+            "lockfiles": resolver.lockfiles,
+            "osv_scanner": osv_record,
             "non_registry_sources": resolver.inventory.non_registry_sources[:300],
-            "install_script_dependencies": resolver.inventory.install_script_deps[:300],
             "egress_denied": denied[:200],
             "sandbox_runs": sandbox.log,
             "errors": errors,

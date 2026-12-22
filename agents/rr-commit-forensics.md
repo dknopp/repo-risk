@@ -21,7 +21,9 @@ change *does* is strong evidence.
   install scripts added (patch releases), dependencies added in patch releases, versions with
   no tag/gitHead, gitHead or VCS commit missing or on no branch, unpublished/yanked versions,
   release bursts, artifact-vs-tree comparison, `hard_gate_candidates`.
-- `data/workflows.json`: CI context for who could publish.
+- `data/workflows.json`: zizmor CI findings and the list of `workflow_files`; read the
+  workflows that publish (`npm publish`, `twine upload`, `pypa/gh-action-pypi-publish`,
+  `cargo publish`, `goreleaser`) for context on who could publish.
 - `data/repo_forensics.json`: optional third-party git-forensics results; judge, don't copy.
 
 ## Work through

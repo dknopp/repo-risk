@@ -1,200 +1,141 @@
-"""Checkpoint D/C data: GitHub Actions workflow risk, read as text.
+"""Checkpoint D/C data: GitHub Actions workflow risk, from zizmor.
 
-Flags the patterns behind the 2024-2026 CI compromises (tj-actions, Ultralytics, Nx,
-Trivy): pull_request_target / workflow_run triggers, checkout of untrusted PR code in
-privileged contexts, untrusted ${{ github.event.* }} expressions inside run: steps,
-actions referenced by mutable tag instead of full commit SHA, broad token permissions,
-self-hosted runners, cache use in privileged workflows, and publish steps.
+zizmor (MIT) is a locked dependency of repo-risk (pyproject.toml, uv.lock, hash-verified), installed
+next to the Python interpreter that runs this script. It reads the workflow, action and Dependabot
+files as data and never runs them. It always runs with --offline and with no token in its
+environment. The project's own zizmor config and inline ignores are disabled, because the project
+is the thing under review.
+
+If zizmor cannot be found, the check is recorded as "not installed", which makes CI coverage
+unassessable rather than clean.
 
 Usage: python -I workflows.py <run_dir>
 """
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import log, main_guard, read_text, run_from_argv, walk_files  # noqa: E402
+from common import Run, Status, load_config, log, main_guard, run_from_argv, walk_files  # noqa: E402
+from deep_summaries import ZIZMOR_SEVERITY_ORDER, summarise_zizmor  # noqa: E402
 
-UNTRUSTED_EXPR = re.compile(
-    r"\$\{\{\s*github\.(event\.(issue\.(title|body)|pull_request\.(title|body|head\.(ref|label))|comment\.body"
-    r"|review\.body|"
-    r"review_comment\.body|pages\.[^}]*page_name|commits\.[^}]*\.(message|author\.(name|email))"
-    r"|head_commit\.(message|author\.(name|email))|"
-    r"discussion\.(title|body)|workflow_run\.(head_branch|head_commit\.message|display_title))|head_ref)\s*\}\}"
+WORKFLOW_FILE = re.compile(
+    r"^(\.github/(workflows/[^/]+\.ya?ml|actions/.+/action\.ya?ml|dependabot\.ya?ml)|action\.ya?ml)$"
 )
-USES = re.compile(r"^\s*-?\s*uses:\s*['\"]?([^\s'\"#]+)", re.M)
-SHA = re.compile(r"@[0-9a-f]{40}$")
-FIRST_PARTY = re.compile(r"^(actions|github)/")
-TRIGGERS = re.compile(
-    r"^\s*(pull_request_target|workflow_run|issue_comment|pull_request_review_comment|issues|discussion_comment"
-    r"|push|pull_request|release|schedule|workflow_dispatch)\s*:",
-    re.M,
+ZIZMOR_ARGS = ["--offline", "--no-config", "--no-ignores", "--persona", "auditor", "--format", "json", "--no-progress"]
+# zizmor exits 0 with no findings and 10-14 when it has findings (by highest severity); anything else is an error
+FINDINGS_EXIT_CODES = range(10, 15)
+# environment variables never passed to zizmor (it would use a GitHub token for online audits)
+SECRET_ENV = re.compile(r"TOKEN|SECRET|PASSWORD|KEY|CREDENTIAL|AUTH", re.I)
+DEFAULT_TIMEOUT = 600
+OFFLINE_NOTE = (
+    "zizmor ran --offline: audits that need the GitHub API (impostor commits, known-vulnerable actions) do not run."
 )
-PRIVILEGED_TRIGGERS = {
-    "pull_request_target",
-    "workflow_run",
-    "issue_comment",
-    "pull_request_review_comment",
-    "issues",
-    "discussion_comment",
-}
-RUN_START = re.compile(r"^\s*-?\s*run:\s*")
-STEP_KEY = re.compile(r"^\s*-?\s*(uses|with|name|if|env|id):")
-UNTRUSTED_CHECKOUT = re.compile(
-    r"ref:\s*\$\{\{\s*github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/"
-)
-SELF_HOSTED = re.compile(r"runs-on:.*self-hosted")
-CACHE = re.compile(r"uses:\s*actions/cache|cache:\s*['\"]?(npm|yarn|pnpm|pip|poetry|gradle|maven)")
-PUBLISH = re.compile(
-    r"(npm|pnpm|yarn)\s+publish|twine\s+upload|pypa/gh-action-pypi-publish|cargo\s+publish|gem\s+push|docker\s+push"
-    r"|goreleaser"
-)
-SECRET = re.compile(r"secrets\.(NPM_TOKEN|PYPI|NODE_AUTH_TOKEN|GH_PAT|PAT|CARGO_REGISTRY_TOKEN|.*_TOKEN)")
-WORKFLOW_FILE = re.compile(r"^\.github/(workflows/[^/]+\.ya?ml|actions/.+/action\.ya?ml)$")
-SEVERITY_RANK = {"critical": 4, "high": 3, "medium": 2, "low": 1, "info": 0}
+MAX_RAW = 32 << 20
 
 
-def _triggers(text: str) -> set:
-    triggers = set(TRIGGERS.findall(text))
-    inline = re.search(r"^on:\s*\[([^\]]*)\]", text, re.M) or re.search(r"^on:\s*([a-z_]+)\s*$", text, re.M)
-    if inline:
-        triggers |= {trigger.strip() for trigger in inline.group(1).split(",")}
-    return triggers
+def find_zizmor() -> str | None:
+    """The zizmor executable installed beside this interpreter (the repo-risk venv), never one from PATH."""
+    return shutil.which("zizmor", path=str(Path(sys.executable).parent))
 
 
-def _line_findings(line: str, number: int, triggers: set, *, privileged: bool, in_run: bool) -> list:
-    findings = []
-    match = UNTRUSTED_EXPR.search(line)
-    if match and (in_run or "run:" in line or "script:" in line):
-        findings.append(
-            {
-                "type": "script_injection",
-                "line": number,
-                "severity": "high" if privileged else "medium",
-                "detail": f"untrusted expression {match.group(0)} expanded inside a script",
-            }
+def zizmor_env() -> dict:
+    """The current environment without anything that looks like a credential."""
+    env = {name: value for name, value in os.environ.items() if not SECRET_ENV.search(name)}
+    env |= {"NO_COLOR": "1", "ZIZMOR_OFFLINE": "true"}
+    return env
+
+
+def _version(executable: str) -> str | None:
+    try:
+        completed = subprocess.run([executable, "--version"], capture_output=True, timeout=30, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return completed.stdout.decode("utf-8", "replace").strip()[:80] or None
+
+
+def _relative(path: str, src: Path) -> str:
+    """A finding's file path relative to the source tree, with forward slashes."""
+    text = path.replace("\\", "/")
+    root = str(src).replace("\\", "/").rstrip("/") + "/"
+    if text.lower().startswith(root.lower()):
+        text = text[len(root) :]
+    return text.removeprefix("./")
+
+
+def run_zizmor(executable: str, run: Run, timeout: int) -> dict:
+    """Run zizmor over the source tree; the raw JSON goes to data/scanner_raw/zizmor.json."""
+    command = [executable, *ZIZMOR_ARGS, str(run.src)]
+    try:
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            timeout=timeout,
+            cwd=run.tmp_dir,
+            env=zizmor_env(),
+            check=False,
         )
-    if privileged and UNTRUSTED_CHECKOUT.search(line):
-        findings.append(
-            {
-                "type": "untrusted_checkout_in_privileged_workflow",
-                "line": number,
-                "severity": "critical",
-                "detail": "checks out pull-request code in a privileged trigger (pwn request pattern)",
-            }
-        )
-    if SELF_HOSTED.search(line):
-        findings.append(
-            {
-                "type": "self_hosted_runner",
-                "line": number,
-                "severity": "medium" if privileged or "pull_request" in triggers else "low",
-                "detail": "self-hosted runner (persistent machine; risky with untrusted triggers)",
-            }
-        )
-    if privileged and CACHE.search(line):
-        findings.append(
-            {
-                "type": "cache_in_privileged_workflow",
-                "line": number,
-                "severity": "medium",
-                "detail": "cache used in a privileged workflow (cache poisoning path, cf. Ultralytics)",
-            }
-        )
-    if PUBLISH.search(line):
-        findings.append({"type": "publish_step", "line": number, "severity": "info", "detail": line.strip()[:160]})
-    if SECRET.search(line) and privileged:
-        findings.append(
-            {
-                "type": "secret_in_privileged_workflow",
-                "line": number,
-                "severity": "high",
-                "detail": "secret exposed to a workflow triggered by untrusted events",
-            }
-        )
-    return findings
-
-
-def _unpinned(text: str) -> list:
-    unpinned = []
-    for match in USES.finditer(text):
-        ref = match.group(1)
-        if ref.startswith(("./", "docker://")):
-            continue
-        if not SHA.search(ref):
-            line = text[: match.start()].count("\n") + 1
-            unpinned.append({"action": ref, "line": line, "first_party": bool(FIRST_PARTY.match(ref))})
-    return unpinned
-
-
-def analyse(rel: str, text: str) -> dict:
-    """Risky triggers, script injection, untrusted checkouts, unpinned actions and more in one workflow file."""
-    triggers = _triggers(text)
-    privileged = bool(triggers & PRIVILEGED_TRIGGERS)
-    findings = []
-    in_run = False
-    for number, line in enumerate(text.splitlines(), 1):
-        if RUN_START.match(line):
-            in_run = True
-        elif STEP_KEY.match(line):
-            in_run = False
-        findings += _line_findings(line, number, triggers, privileged=privileged, in_run=in_run)
-    unpinned = _unpinned(text)
-    permissions = re.findall(r"^\s*permissions:\s*(.*)$", text, re.M)
-    if any("write-all" in value for value in permissions):
-        findings.append(
-            {
-                "type": "write_all_permissions",
-                "line": None,
-                "severity": "high" if privileged else "medium",
-                "detail": "permissions: write-all",
-            }
-        )
-    return {
-        "file": rel,
-        "triggers": sorted(triggers),
-        "privileged_trigger": privileged,
-        "declares_permissions": bool(permissions),
-        "findings": findings,
-        "unpinned_actions": unpinned,
-        "unpinned_third_party": [action for action in unpinned if not action["first_party"]],
+    except subprocess.TimeoutExpired:
+        return {"status": Status.TIMEOUT}
+    except OSError as error:
+        return {"status": Status.ERROR, "error": str(error)}
+    stdout_text = completed.stdout.decode("utf-8", "replace")
+    raw_dir = run.data_dir / "scanner_raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    raw_output = raw_dir / "zizmor.json"
+    raw_output.write_text(stdout_text[:MAX_RAW], encoding="utf-8")
+    record = {
+        "exit_code": completed.returncode,
+        "raw_output": raw_output.relative_to(run.root).as_posix(),
+        "stderr_tail": completed.stderr.decode("utf-8", "replace")[-1500:],
     }
+    try:
+        report = json.loads(stdout_text) if stdout_text.strip() else []
+    except ValueError:
+        report = None
+    if report is None or not (completed.returncode == 0 or completed.returncode in FINDINGS_EXIT_CODES):
+        return {**record, "status": Status.FAILED}
+    summary = summarise_zizmor(report)
+    for finding in summary["findings"]:
+        finding["file"] = _relative(finding["file"], run.src)
+    return {**record, "status": Status.OK, **summary}
+
+
+def worst_severity(by_severity: dict) -> str | None:
+    """The most severe zizmor severity present, or None."""
+    present = [name for name, count in by_severity.items() if count]
+    return min(present, key=lambda name: ZIZMOR_SEVERITY_ORDER.get(name, 9), default=None)
 
 
 @main_guard
 def main() -> None:
-    """Analyse every GitHub Actions workflow and action file and write data/workflows.json."""
+    """Analyse the project's GitHub Actions files with zizmor and write data/workflows.json."""
     run = run_from_argv(__doc__)
-    results = []
-    if Path(run.src).is_dir():
-        results = [
-            analyse(rel, read_text(run.src / rel))
-            for rel in walk_files(run.src)
-            if WORKFLOW_FILE.match(rel) or rel in ("action.yml", "action.yaml")
-        ]
-    worst = max(
-        (SEVERITY_RANK[finding["severity"]] for analysis in results for finding in analysis["findings"]), default=0
-    )
-    workflows_report = {
-        "workflow_files": len(results),
-        "workflows": results,
-        "summary": {
-            "privileged_workflows": [analysis["file"] for analysis in results if analysis["privileged_trigger"]],
-            "third_party_actions_not_sha_pinned": sum(len(analysis["unpinned_third_party"]) for analysis in results),
-            "workflows_without_permissions_block": [
-                analysis["file"]
-                for analysis in results
-                if not analysis["declares_permissions"] and analysis["file"].startswith(".github/workflows")
-            ],
-            "worst_severity": next(name for name, rank in SEVERITY_RANK.items() if rank == worst) if results else None,
-        },
-        "notes": "Text-level analysis; YAML anchors and reusable workflows are not expanded.",
-    }
-    run.write("workflows.json", workflows_report)
-    log(f"workflows: {len(results)} files, worst={workflows_report['summary']['worst_severity']}")
+    files = sorted(rel for rel in walk_files(run.src) if WORKFLOW_FILE.match(rel)) if run.src.is_dir() else []
+    report: dict = {"engine": "zizmor", "workflow_files": files}
+    executable = find_zizmor()
+    if not files:
+        report |= {"status": Status.SKIPPED, "reason": "no GitHub Actions files"}
+    elif not executable:
+        report |= {
+            "status": Status.NOT_INSTALLED,
+            "reason": "zizmor is not installed beside this Python; run the scripts with `uv run --locked`",
+        }
+    else:
+        timeout = int(load_config().get("deep", {}).get("tool_timeout_seconds", DEFAULT_TIMEOUT))
+        report |= {"version": _version(executable), **run_zizmor(executable, run, timeout)}
+        if report["status"] == Status.OK:
+            report["worst_severity"] = worst_severity(report["by_severity"])
+    report["notes"] = OFFLINE_NOTE
+    run.write("workflows.json", report)
+    log(f"workflows: {len(files)} files, zizmor {report['status']}, worst={report.get('worst_severity')}")
 
 
 if __name__ == "__main__":

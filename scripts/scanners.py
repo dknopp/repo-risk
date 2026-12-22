@@ -1,12 +1,14 @@
 """Run optional third-party static scanners if the user installed them.
 
 Only modes that never execute target code are used:
-  osv-scanner  scan source (never `fix`)
-  guarddog     <ecosystem> scan <dir>, npm/pypi verify <lockfile>
   malcontent   analyze <dir> (source tree and each published artifact)
   betterleaks / gitleaks  dir scan;  trufflehog filesystem --no-verification
 Missing tools are reported as "not installed", which makes their coverage
-unassessable rather than clean. repo-risk never installs anything.
+unassessable rather than clean. osv-scanner is not run here: it is a pinned host tool that
+the dependencies collector runs with repo-risk's own config (see host_tools.py). GuardDog is
+not run here either: it downloads and unpacks every dependency (crafted-archive bugs such as
+CVE-2026-22871 make that a sandbox job) and is Docker-only on Windows, so it runs only in the
+deep-mode container (deep_code.py).
 
 Usage: python -I scanners.py <run_dir>
 """
@@ -85,62 +87,6 @@ def version(executable: str, flag: str = "--version") -> str | None:
         return None
 
 
-def _osv_scanner(run: Run, config: dict, timeout: int) -> dict:
-    executable = shutil.which("osv-scanner") if config.get("osv_scanner") != "off" else None
-    if not executable:
-        return {"status": Status.NOT_INSTALLED}
-    command = [executable, "scan", "source", "-r", "--format", "json", run.src]
-    return {"version": version(executable), "result": run_tool(command, run, "osv-scanner", timeout)}
-
-
-def _guarddog_ecosystems(src: Path) -> list[str]:
-    targets = []
-    if (src / "package.json").exists():
-        targets.append("npm")
-    if any((src / name).exists() for name in ("setup.py", "pyproject.toml", "setup.cfg")):
-        targets.append("pypi")
-    if (src / "go.mod").exists():
-        targets.append("go")
-    if (src / ".github" / "workflows").exists():
-        targets.append("github_action")
-    return targets
-
-
-def _guarddog(run: Run, config: dict, timeout: int, lockfiles: list) -> dict:
-    executable = shutil.which("guarddog") if config.get("guarddog") != "off" else None
-    if not executable:
-        return {"status": Status.NOT_INSTALLED}
-    results = {}
-    targets = _guarddog_ecosystems(run.src)
-    for ecosystem in targets:
-        results[f"scan_{ecosystem}"] = run_tool(
-            [executable, ecosystem, "scan", run.src, "--output-format", "json"], run, f"guarddog-{ecosystem}", timeout
-        )
-    for lockfile in lockfiles:
-        base = Path(lockfile).name
-        ecosystem = "npm" if base == "package-lock.json" else "pypi" if base.startswith("requirements") else None
-        if ecosystem and "/" not in lockfile:
-            results[f"verify_{base}"] = run_tool(
-                [executable, ecosystem, "verify", run.src / lockfile, "--output-format", "json"],
-                run,
-                f"guarddog-verify-{base}",
-                timeout * 2,
-            )
-    artifacts = Path(run.artifacts)
-    for artifact in sorted(artifacts.glob("*/*")) if artifacts.is_dir() else []:
-        if not artifact.is_dir():
-            continue
-        ecosystem = next((name for name in ("npm", "pypi") if name in artifact.parts), None)
-        if ecosystem:
-            results[f"artifact_{artifact.name}"] = run_tool(
-                [executable, ecosystem, "scan", artifact, "--output-format", "json"],
-                run,
-                f"guarddog-artifact-{artifact.name}",
-                timeout,
-            )
-    return {"version": version(executable), "results": results, "ecosystems": targets}
-
-
 def _malcontent(run: Run, config: dict, timeout: int) -> dict:
     executable = shutil.which("mal") or shutil.which("malcontent")
     if not executable or config.get("malcontent") == "off":
@@ -193,12 +139,7 @@ def main() -> None:
     run = run_from_argv(__doc__)
     config = load_config()["scanners"]
     timeout = int(config.get("timeout_seconds", 900))
-    deps = run.read("dependencies.json", {}) or {}
-    tools = {
-        "osv-scanner": _osv_scanner(run, config, timeout),
-        "guarddog": _guarddog(run, config, timeout, deps.get("lockfiles") or []),
-        "malcontent": _malcontent(run, config, timeout),
-    }
+    tools = {"malcontent": _malcontent(run, config, timeout)}
     if config.get("secrets") != "off":
         tools["secrets"] = _secrets(run, timeout)
     scanners_report: dict = {"tools": tools}

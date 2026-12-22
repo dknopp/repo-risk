@@ -14,7 +14,6 @@ import urllib.parse
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import lockfiles
 from common import Status, download, http_request, safe_call
 from sandbox import CONTAINER_DIR
 
@@ -80,7 +79,7 @@ def npm_consumer(resolver: Resolver, package: dict) -> None:
     lock = work / "package-lock.json"
     if lock.is_file():
         rel = f"resolved/npm-consumer/{label}/package-lock.json"
-        lockfiles.parse_package_lock(resolver.inventory, rel, resolver.keep(lock, rel))
+        resolver.keep_lockfile(lock, rel)
         item["lockfile"] = rel
     try:
         signatures = json.loads((resolver.run.root / record["output"]).read_text(encoding="utf-8") or "null")
@@ -144,7 +143,7 @@ def py_consumer(resolver: Resolver, package: dict) -> None:
     resolved = work / "resolved.txt"
     if resolved.is_file():
         rel = f"resolved/pypi-consumer/{label}/requirements.resolved.txt"
-        lockfiles.parse_requirements(resolver.inventory, rel, resolver.keep(resolved, rel))
+        resolver.keep_lockfile(resolved, rel)
         item["lockfile"] = rel
     item["wheels_downloaded"] = len(list((work / "wheels").iterdir()))
     if item["wheels_downloaded"]:

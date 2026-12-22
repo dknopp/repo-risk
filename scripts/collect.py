@@ -22,7 +22,7 @@ from common import Run, Status, load_config, log, now_iso, write_json  # noqa: E
 from sandbox import detect_engine  # noqa: E402
 
 LITE_STAGES = [
-    ["inventory", "lockfiles", "workflows", "history"],
+    ["inventory", "dependencies", "workflows", "history"],
     ["packages", "health"],
     ["intel", "licenses", "releases", "contributors", "reputation"],
     ["scanners", "forensics_adapter"],
@@ -30,7 +30,7 @@ LITE_STAGES = [
 # Deep mode: resolve complete dependency trees in the sandbox before the intel/license
 # collectors read them, then run the containerised scanners instead of host-installed ones.
 DEEP_STAGES = [
-    ["inventory", "lockfiles", "workflows", "history"],
+    ["inventory", "dependencies", "workflows", "history"],
     ["packages", "health"],
     ["resolve"],
     ["intel", "licenses", "releases", "contributors", "reputation"],
@@ -60,6 +60,12 @@ def choose_mode() -> dict:
     return {"mode": "lite", "requested": want, "deep_unavailable": engine.get("error")}
 
 
+def collector_path(name: str) -> Path:
+    """A collector is a script (name.py) or a package with a __main__.py (name/)."""
+    package = HERE / name
+    return package if (package / "__main__.py").is_file() else HERE / f"{name}.py"
+
+
 def run_one(name: str, run: Run) -> dict:
     """Run one collector as an isolated Python process and record how it went."""
     started = time.time()
@@ -67,7 +73,7 @@ def run_one(name: str, run: Run) -> dict:
     log_file.parent.mkdir(parents=True, exist_ok=True)
     try:
         completed = subprocess.run(
-            [sys.executable, "-I", str(HERE / f"{name}.py"), str(run.root)],
+            [sys.executable, "-I", str(collector_path(name)), str(run.root)],
             capture_output=True,
             timeout=TIMEOUTS.get(name, DEFAULT_TIMEOUT),
             cwd=run.tmp_dir,

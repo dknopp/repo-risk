@@ -2,12 +2,14 @@
 
 import io
 import json
+import os
 import subprocess
 import sys
 import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
@@ -16,7 +18,6 @@ import common  # noqa: E402
 import extract  # noqa: E402
 import intel  # noqa: E402
 import licenses  # noqa: E402
-import lockfiles  # noqa: E402
 import score  # noqa: E402
 import workflows  # noqa: E402
 
@@ -109,91 +110,7 @@ class CvssTests(unittest.TestCase):
         self.assertIsNone(intel.cvss3_score("garbage"))
 
 
-class LockfileTests(unittest.TestCase):
-    """Lockfile parsers read dependencies as text."""
-
-    def test_package_lock_v3(self):
-        """package-lock v3: direct flags, install scripts and non-registry sources."""
-        inv = lockfiles.Inv()
-        text = json.dumps(
-            {
-                "lockfileVersion": 3,
-                "packages": {
-                    "": {"dependencies": {"a": "^1"}},
-                    "node_modules/a": {"version": "1.0.0", "resolved": "https://registry.npmjs.org/a/-/a-1.0.0.tgz"},
-                    "node_modules/@s/b": {"version": "2.0.0", "hasInstallScript": True, "dev": True},
-                    "node_modules/a/node_modules/c": {
-                        "version": "3.0.0",
-                        "resolved": "git+ssh://git@github.com/x/c.git",
-                    },
-                },
-            }
-        )
-        lockfiles.parse_package_lock(inv, "package-lock.json", text)
-        names = {(dep["name"], dep["version"]) for dep in inv.deps.values()}
-        self.assertEqual(names, {("a", "1.0.0"), ("@s/b", "2.0.0"), ("c", "3.0.0")})
-        self.assertTrue(inv.deps[("npm", "a", "1.0.0")]["direct"])
-        self.assertEqual(len(inv.install_script_deps), 1)
-        self.assertEqual(len(inv.non_registry_sources), 1)
-
-    def test_yarn_v1_and_berry(self):
-        """Classic and berry yarn.lock entries are both read."""
-        inv = lockfiles.Inv()
-        lockfiles.parse_yarn_lock(
-            inv,
-            "yarn.lock",
-            '"@babel/core@^7.0.0", "@babel/core@^7.1.0":\n  version "7.2.0"\n'
-            '  resolved "https://registry.yarnpkg.com/x"\n\nlodash@^4:\n  version "4.17.21"\n',
-        )
-        lockfiles.parse_yarn_lock(
-            inv, "b/yarn.lock", '"left-pad@npm:^1.0.0":\n  version: 1.3.0\n  resolution: "left-pad@npm:1.3.0"\n'
-        )
-        names = {(dep["name"], dep["version"]) for dep in inv.deps.values()}
-        self.assertIn(("@babel/core", "7.2.0"), names)
-        self.assertIn(("lodash", "4.17.21"), names)
-        self.assertIn(("left-pad", "1.3.0"), names)
-
-    def test_pnpm(self):
-        """pnpm-lock package keys, scoped and legacy, are read."""
-        inv = lockfiles.Inv()
-        lockfiles.parse_pnpm_lock(
-            inv,
-            "pnpm-lock.yaml",
-            "lockfileVersion: '9.0'\npackages:\n  '@types/node@20.1.0':\n    resolution: {}\n"
-            "  lodash@4.17.21:\n    resolution: {}\n  /old/1.2.3:\n    x: y\n",
-        )
-        names = {(dep["name"], dep["version"]) for dep in inv.deps.values()}
-        self.assertEqual(names, {("@types/node", "20.1.0"), ("lodash", "4.17.21"), ("old", "1.2.3")})
-
-    def test_cargo_and_go(self):
-        """Cargo.lock skips workspace members; go.sum skips go.mod-only lines."""
-        inv = lockfiles.Inv()
-        lockfiles.parse_toml_packages(
-            inv,
-            "Cargo.lock",
-            '[[package]]\nname = "me"\nversion = "0.1.0"\n\n[[package]]\nname = "serde"\nversion = "1.0.0"\n'
-            'source = "registry+https://github.com/rust-lang/crates.io-index"\n',
-            "crates.io",
-        )
-        lockfiles.parse_go(
-            inv, "go.sum", "github.com/a/b v1.2.3 h1:x=\ngithub.com/a/b v1.2.3/go.mod h1:y=\n", {"github.com/a/b"}
-        )
-        names = {(dep["ecosystem"], dep["name"], dep["version"]) for dep in inv.deps.values()}
-        self.assertEqual(names, {("crates.io", "serde", "1.0.0"), ("Go", "github.com/a/b", "1.2.3")})
-
-    def test_test_dir_flag(self):
-        """Dependencies seen only in test directories are flagged as such."""
-        inv = lockfiles.Inv()
-        lockfiles.parse_requirements(inv, "tests/fixtures/requirements.txt", "evil==1.0\n")
-        self.assertTrue(next(iter(inv.deps.values()))["in_test_dir"])
-
-
-class WorkflowTests(unittest.TestCase):
-    """GitHub Actions workflow analysis."""
-
-    def test_pwn_request_and_injection(self):
-        """A pull_request_target checkout of PR code and a script injection are both found."""
-        workflow = """on:
+PWN_REQUEST_WORKFLOW = """on:
   pull_request_target:
 jobs:
   b:
@@ -205,12 +122,59 @@ jobs:
       - uses: some/action@v1
       - run: echo "${{ github.event.pull_request.title }}"
 """
-        result = workflows.analyse(".github/workflows/x.yml", workflow)
-        types = {finding["type"] for finding in result["findings"]}
-        self.assertTrue(result["privileged_trigger"])
-        self.assertIn("untrusted_checkout_in_privileged_workflow", types)
-        self.assertIn("script_injection", types)
-        self.assertEqual([action["action"] for action in result["unpinned_third_party"]], ["some/action@v1"])
+
+
+class WorkflowTests(unittest.TestCase):
+    """GitHub Actions workflow analysis with zizmor."""
+
+    def setUp(self):
+        """A run directory whose source tree has one dangerous workflow."""
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.run = common.Run.create(self.temp_dir.name)
+        workflow_dir = self.run.src / ".github" / "workflows"
+        workflow_dir.mkdir(parents=True)
+        (workflow_dir / "x.yml").write_text(PWN_REQUEST_WORKFLOW)
+
+    def tearDown(self):
+        """Remove the run directory."""
+        self.temp_dir.cleanup()
+
+    @unittest.skipUnless(workflows.find_zizmor(), "zizmor is not installed beside this Python (use uv run)")
+    def test_pwn_request_and_injection(self):
+        """zizmor runs offline as a collector and reports the trigger, the injection and the unpinned action."""
+        completed = subprocess.run(
+            [sys.executable, "-I", str(HERE.parent / "scripts" / "workflows.py"), str(self.run.root)],
+            capture_output=True,
+            timeout=300,
+            check=False,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        report = self.run.read("workflows.json")
+        self.assertEqual(report["status"], common.Status.OK)
+        self.assertEqual(report["workflow_files"], [".github/workflows/x.yml"])
+        idents = {finding["ident"] for finding in report["findings"]}
+        self.assertTrue({"dangerous-triggers", "template-injection", "unpinned-uses"} <= idents, idents)
+        self.assertEqual({finding["file"] for finding in report["findings"]}, {".github/workflows/x.yml"})
+        self.assertEqual(report["worst_severity"], "High")
+
+    def test_missing_zizmor_is_not_clean(self):
+        """Without zizmor the check is recorded as not installed, never as clean."""
+        with (
+            mock.patch.object(workflows, "find_zizmor", return_value=None),
+            mock.patch.object(sys, "argv", ["workflows.py", str(self.run.root)]),
+        ):
+            workflows.main()
+        report = self.run.read("workflows.json")
+        self.assertEqual(report["status"], common.Status.NOT_INSTALLED)
+        self.assertNotIn("findings", report)
+
+    def test_environment_has_no_credentials(self):
+        """zizmor never receives a GitHub token, so it cannot run online audits."""
+        secrets = {"GH_TOKEN": "x", "GITHUB_TOKEN": "x", "ZIZMOR_GITHUB_TOKEN": "x", "SOCKET_API_KEY": "x"}
+        with mock.patch.dict(os.environ, secrets):
+            env = workflows.zizmor_env()
+        self.assertFalse(set(secrets) & set(env))
+        self.assertEqual(env["ZIZMOR_OFFLINE"], "true")
 
 
 class ScoreTests(unittest.TestCase):

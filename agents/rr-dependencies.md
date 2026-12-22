@@ -9,11 +9,15 @@ Read the output contract named in the prompt first; your final message is the JS
 only, with `"checkpoint": "dependencies"`. Requirements: **R1**, **R5**.
 
 ## Inputs (under RUN)
-- `data/dependencies.json`: lockfile inventory, install-script dependencies, non-registry
-  sources, unresolved specs, the project's build/install hooks.
+- `data/dependencies.json`: the osv-scanner inventory (`dependencies`, each with `sources`,
+  `dev_only`, `in_test_dir` and `resolution`: `lockfile`, or `deps.dev` for manifests resolved
+  without a lockfile), `lockfiles`, `non_registry_sources` (git and other non-registry
+  packages), own package candidates and the project's build/install hooks. `direct` is null
+  there (osv-scanner doesn't report it); `packages.json`'s deps.dev graph does mark direct
+  dependencies. If `osv_scanner.status` is not `ok`, the inventory is unassessable: say so
+  and mark R1 unassessable rather than clean.
 - `data/packages.json`: deps.dev graph for published packages, own-package confirmation.
 - `data/licenses.json`: project license, per-dependency SPDX licenses and categories.
-- `data/scanners.json`: GuardDog `verify` / OSV-Scanner output if installed.
 - `src/`: manifests and lockfiles themselves.
 
 ## R1 supply chain: look for
@@ -23,12 +27,13 @@ only, with `"checkpoint": "dependencies"`. Requirements: **R1**, **R5**.
 - **Typosquat / slopsquat plausibility**: dependency names one edit away from popular
   packages, or names that look invented. Say why you think so; low confidence unless the
   registry record (in data) supports it.
-- **Install-time code in dependencies** (`install_script_dependencies`): list them, and say
-  which are expected (native addons such as esbuild, sharp) vs surprising.
+- **Install-time code in dependencies**: from GuardDog's install-script rules (deep mode
+  only: `deep_scan.json` `tools.guarddog`) and Socket alerts in `intel.json` when a key is
+  set. List them, and say which are expected (native addons such
+  as esbuild, sharp) vs surprising. With neither source, say this was not assessed.
 - **Unpinned or floating dependencies** in applications (no lockfile, `*`, `latest`, git
   branches), and very deep trees.
 - **Abandoned or deprecated dependencies** where data shows it.
-- GuardDog / OSV-Scanner results if present: summarize what they found; judge each hit.
 - Mark R1 `unassessable` only if there is neither a lockfile nor a deps.dev graph.
 
 ## R5 licenses: produce a commercial-use view

@@ -12,8 +12,9 @@ only), **R1** (vulnerable dependencies as supply-chain exposure).
 
 ## Inputs (all under RUN)
 - `data/intel.json`: OSV + GitHub advisory hits, malware hits, KEV, EPSS, repo advisories.
-- `data/dependencies.json`, `data/packages.json`: what is depended on, direct vs transitive,
-  dev-only, and the project's own published packages.
+- `data/dependencies.json`, `data/packages.json`: what is depended on (osv-scanner
+  inventory), dev-only, and the project's own published packages. Direct vs transitive is
+  known only where `direct` is set (deps.dev graph, Go module lists); elsewhere it is null.
 - `src/`: the project source, to judge whether vulnerable code is actually used.
 
 ## What to do

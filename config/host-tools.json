@@ -1,0 +1,43 @@
+{
+  "_comment": "Binary tools repo-risk runs on the host (lite-mode checks that only read files). Not user-overridable. Each download is checked against the SHA-256 below before it is used, and again before every run. Tools published on PyPI (zizmor) are pinned in uv.lock instead. Change a version only together with a review of the new release, and take the hashes from the release's own checksum file AND the GitHub asset digest (they must agree).",
+  "tools": {
+    "osv-scanner": {
+      "version": "2.7.1",
+      "license": "Apache-2.0",
+      "source": "https://github.com/google/osv-scanner/releases/tag/v2.7.1",
+      "reviewed": "2026-12-22: no OSV/GHSA advisory against osv-scanner; 2.8.0/2.8.1 contain no security fixes relevant to scanning untrusted repositories; 2.7.1 confines project .npmrc reads (osv-scalibr#2536). Hashes match osv-scanner_SHA256SUMS and the GitHub asset digests.",
+      "platforms": {
+        "windows-amd64": {
+          "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_amd64.exe",
+          "sha256": "7121dcf420aefbbf89a7f0050c4d3094e079ff93afd334dfc96f16b02ec85800",
+          "size": 59462656
+        },
+        "windows-arm64": {
+          "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_arm64.exe",
+          "sha256": "5f3998b55c9268f8468502bbcb60645038fd5b145ee5e685e6ae2a32e923afc7",
+          "size": 54770176
+        },
+        "linux-amd64": {
+          "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64",
+          "sha256": "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8",
+          "size": 58187936
+        },
+        "linux-arm64": {
+          "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_arm64",
+          "sha256": "983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81",
+          "size": 54198432
+        },
+        "darwin-amd64": {
+          "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_darwin_amd64",
+          "sha256": "b8420d5485ba792626315f1bf9a5a2046e971d38eea75bf9090c38852dbc3b1b",
+          "size": 59352784
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_darwin_arm64",
+          "sha256": "b22c02877a811c8f78956e8643efa554932b7378f590d13f8e97d4e9448a29f3",
+          "size": 55745714
+        }
+      }
+    }
+  }
+}

@@ -84,9 +84,7 @@
   },
 
   "scanners": {
-    "guarddog": "auto",
     "malcontent": "auto",
-    "osv_scanner": "auto",
     "secrets": "auto",
     "timeout_seconds": 900
   },
