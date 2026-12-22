@@ -12,6 +12,7 @@ recorded as an additional, separately attributed source.
 
 Usage: python -I forensics_adapter.py <run_dir>
 """
+
 from __future__ import annotations
 
 import glob
@@ -20,110 +21,148 @@ import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
+from typing import Any
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import Run, load_config, log, main_guard, run_from_argv  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import Status, load_config, log, main_guard, run_from_argv  # noqa: E402
 
-LICENSE_NOTICE = ("repo-forensics is licensed PolyForm Noncommercial 1.0.0. Non-commercial use is permitted; "
-                  "commercial use requires a license from its author. Set forensics_engine to \"native\" in "
-                  "~/.repo-risk/config.json for commercial work unless you hold such a license.")
+LICENSE_NOTICE = (
+    "repo-forensics is licensed PolyForm Noncommercial 1.0.0. Non-commercial use is permitted; "
+    'commercial use requires a license from its author. Set forensics_engine to "native" in '
+    "~/.repo-risk/config.json for commercial work unless you hold such a license."
+)
 SECRET_ENV = ("TOKEN", "SECRET", "KEY", "PASSWORD", "CREDENTIAL", "AUTH")
+SCRIPT_NAME = "run_forensics.sh"
+# repo-forensics exit codes that mean it ran: 0 no findings, 1 findings, 2 "do not install"
+COMPLETED_EXIT_CODES = (0, 1, 2)
+# the first two command words are the interpreter and the script: report their names, not paths
+PROGRAM_WORDS = 2
 
 
-def find_install(cfg: dict) -> str | None:
-    cands = []
-    p = (cfg.get("repo_forensics") or {}).get("path")
-    if p:
-        p = os.path.expanduser(p)
-        cands += [p, os.path.join(p, "run_forensics.sh"), os.path.join(p, "skills", "repo-forensics", "run_forensics.sh")]
+def _find_scripts(base: Path, limit: int, *, sort: bool = False) -> list[str]:
+    # glob.glob, unlike Path.glob, does not descend into hidden directories
+    found = glob.glob(str(base / "**" / SCRIPT_NAME), recursive=True)  # noqa: PTH207
+    return (sorted(found) if sort else found)[:limit]
+
+
+def find_install(config: dict) -> str | None:
+    """The path of an installed repo-forensics entry point, or None."""
+    candidates: list = []
+    configured = (config.get("repo_forensics") or {}).get("path")
+    if configured:
+        root = Path(configured).expanduser()
+        candidates += [root, root / SCRIPT_NAME, root / "skills" / "repo-forensics" / SCRIPT_NAME]
     env = os.environ.get("REPO_FORENSICS_HOME")
     if env:
-        cands += glob.glob(os.path.join(env, "**", "run_forensics.sh"), recursive=True)[:3]
-    home = os.path.expanduser("~")
-    for base in (os.path.join(home, ".claude", "plugins"), os.path.join(home, ".codex"), os.path.join(home, ".agents"),
-                 os.path.join(home, "repo-forensics")):
-        if os.path.isdir(base):
-            cands += sorted(glob.glob(os.path.join(base, "**", "run_forensics.sh"), recursive=True))[:5]
-    which = shutil.which("run_forensics.sh") or shutil.which("repo-forensics")
+        candidates += _find_scripts(Path(env), 3)
+    home = Path.home()
+    for base in (home / ".claude" / "plugins", home / ".codex", home / ".agents", home / "repo-forensics"):
+        if base.is_dir():
+            candidates += _find_scripts(base, 5, sort=True)
+    which = shutil.which(SCRIPT_NAME) or shutil.which("repo-forensics")
     if which:
-        cands.append(which)
-    for c in cands:
-        if os.path.isfile(c):
-            return os.path.abspath(c)
+        candidates.append(which)
+    for candidate in candidates:
+        if Path(candidate).is_file():
+            return str(Path(candidate).absolute())
     return None
 
 
 def find_bash() -> str | None:
+    """A bash that is not the WSL launcher (Git for Windows' bash on Windows)."""
     if os.name != "nt":
         return shutil.which("bash")
-    g = shutil.which("git")
-    if g:
-        root = os.path.dirname(os.path.dirname(g))
-        for cand in (os.path.join(root, "bin", "bash.exe"), os.path.join(root, "usr", "bin", "bash.exe")):
-            if os.path.isfile(cand):
-                return cand
-    b = shutil.which("bash")
-    if b and "system32" not in b.lower():   # avoid the WSL launcher
-        return b
+    git = shutil.which("git")
+    if git:
+        root = Path(git).parent.parent
+        for candidate in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
+            if candidate.is_file():
+                return str(candidate)
+    bash = shutil.which("bash")
+    if bash and "system32" not in bash.lower():  # avoid the WSL launcher
+        return bash
     return None
+
+
+def _parse_output(text: str) -> Any:
+    start = text.find("{")
+    if start < 0:
+        return None
+    try:
+        return json.loads(text[start:])
+    except ValueError:
+        return None
 
 
 @main_guard
 def main() -> None:
+    """Run an installed repo-forensics on the source tree and write data/repo_forensics.json."""
     run = run_from_argv(__doc__)
-    cfg = load_config()
-    mode = cfg.get("forensics_engine", "auto")
-    rf = cfg.get("repo_forensics") or {}
-    out = {"mode": mode, "license_notice": LICENSE_NOTICE if rf.get("show_license_notice", True) else None}
+    config = load_config()
+    mode = config.get("forensics_engine", "auto")
+    settings = config.get("repo_forensics") or {}
+    forensics = {"mode": mode, "license_notice": LICENSE_NOTICE if settings.get("show_license_notice", True) else None}
     if mode == "native":
-        out["status"] = "disabled"
-        run.write("repo_forensics.json", out)
+        forensics["status"] = Status.DISABLED
+        run.write("repo_forensics.json", forensics)
         return
-    script = find_install(cfg)
+    script = find_install(config)
     if not script:
-        out["status"] = "required_missing" if mode == "repo-forensics" else "not_installed"
-        out["detail"] = "repo-forensics not found (config repo_forensics.path, REPO_FORENSICS_HOME, ~/.claude/plugins, PATH)."
-        run.write("repo_forensics.json", out)
-        log(f"repo-forensics: {out['status']}")
+        forensics["status"] = Status.REQUIRED_MISSING if mode == "repo-forensics" else Status.NOT_FOUND
+        forensics["detail"] = (
+            "repo-forensics not found (config repo_forensics.path, REPO_FORENSICS_HOME, ~/.claude/plugins, PATH)."
+        )
+        run.write("repo_forensics.json", forensics)
+        log(f"repo-forensics: {forensics['status']}")
         return
     if script.endswith(".sh"):
         bash = find_bash()
         if not bash:
-            out.update(status="error", detail="bash not found to run run_forensics.sh (install Git for Windows)")
-            run.write("repo_forensics.json", out)
+            forensics.update(
+                status=Status.ERROR, detail="bash not found to run run_forensics.sh (install Git for Windows)"
+            )
+            run.write("repo_forensics.json", forensics)
             return
-        cmd = [bash, script.replace("\\", "/"), run.src.replace("\\", "/"), "--format", "json"]
+        command = [bash, script.replace("\\", "/"), Path(run.src).as_posix(), "--format", "json"]
     else:
-        cmd = [script, run.src, "--format", "json"]
-    if rf.get("offline", True):
-        cmd.append("--offline")
-    env = {k: v for k, v in os.environ.items() if not any(s in k.upper() for s in SECRET_ENV)}
-    out["command"] = [os.path.basename(c) if i < 2 else c for i, c in enumerate(cmd)]
-    out["install_path"] = script
+        command = [script, str(run.src), "--format", "json"]
+    if settings.get("offline", True):
+        command.append("--offline")
+    env = {name: value for name, value in os.environ.items() if not any(word in name.upper() for word in SECRET_ENV)}
+    forensics["command"] = [Path(word).name if index < PROGRAM_WORDS else word for index, word in enumerate(command)]
+    forensics["install_path"] = script
     try:
-        r = subprocess.run(cmd, capture_output=True, timeout=int(rf.get("timeout_seconds", 900)), env=env, cwd=run.tmp)
+        completed = subprocess.run(
+            command,
+            capture_output=True,
+            timeout=int(settings.get("timeout_seconds", 900)),
+            env=env,
+            cwd=run.tmp_dir,
+            check=False,
+        )
     except subprocess.TimeoutExpired:
-        out["status"] = "timeout"
-        run.write("repo_forensics.json", out)
+        forensics["status"] = Status.TIMEOUT
+        run.write("repo_forensics.json", forensics)
         return
-    text = r.stdout.decode("utf-8", "replace")
-    raw = os.path.join(run.data, "scanner_raw", "repo-forensics.out")
-    os.makedirs(os.path.dirname(raw), exist_ok=True)
-    with open(raw, "w", encoding="utf-8") as f:
-        f.write(text)
-    parsed = None
-    start = text.find("{")
-    if start >= 0:
-        try:
-            parsed = json.loads(text[start:])
-        except ValueError:
-            parsed = None
-    out.update({"status": "ok" if r.returncode in (0, 1, 2) else "failed", "exit_code": r.returncode,
-                "exit_meaning": {0: "no findings", 2: "tool verdict: do not install"}.get(r.returncode),
-                "parsed": parsed, "raw_output": os.path.relpath(raw, run.root).replace(os.sep, "/"),
-                "text_excerpt": None if parsed else text[:20000], "stderr_tail": r.stderr.decode("utf-8", "replace")[-1500:]})
-    run.write("repo_forensics.json", out)
-    log(f"repo-forensics: {out['status']} (exit {r.returncode})")
+    text = completed.stdout.decode("utf-8", "replace")
+    raw_output = run.data_dir / "scanner_raw" / "repo-forensics.out"
+    raw_output.parent.mkdir(parents=True, exist_ok=True)
+    raw_output.write_text(text, encoding="utf-8")
+    parsed = _parse_output(text)
+    forensics.update(
+        {
+            "status": Status.OK if completed.returncode in COMPLETED_EXIT_CODES else Status.FAILED,
+            "exit_code": completed.returncode,
+            "exit_meaning": {0: "no findings", 2: "tool verdict: do not install"}.get(completed.returncode),
+            "parsed": parsed,
+            "raw_output": raw_output.relative_to(run.root).as_posix(),
+            "text_excerpt": None if parsed else text[:20000],
+            "stderr_tail": completed.stderr.decode("utf-8", "replace")[-1500:],
+        }
+    )
+    run.write("repo_forensics.json", forensics)
+    log(f"repo-forensics: {forensics['status']} (exit {completed.returncode})")
 
 
 if __name__ == "__main__":

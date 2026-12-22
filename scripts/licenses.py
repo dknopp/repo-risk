@@ -7,41 +7,99 @@ This is not legal advice and the report says so.
 
 Usage: python -I licenses.py <run_dir>
 """
+
 from __future__ import annotations
 
-import os
 import re
 import sys
 import urllib.parse
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import Run, all_dependencies, http_request, load_config, log, main_guard, read_text, run_from_argv, safe_call, walk_files  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import (  # noqa: E402
+    all_dependencies,
+    http_request,
+    load_config,
+    log,
+    main_guard,
+    read_text,
+    run_from_argv,
+    safe_call,
+    walk_files,
+)
 
-OSV_TO_SYS = {"npm": "NPM", "PyPI": "PYPI", "crates.io": "CARGO", "Go": "GO", "Maven": "MAVEN", "NuGet": "NUGET", "RubyGems": "RUBYGEMS"}
+OSV_TO_SYS = {
+    "npm": "NPM",
+    "PyPI": "PYPI",
+    "crates.io": "CARGO",
+    "Go": "GO",
+    "Maven": "MAVEN",
+    "NuGet": "NUGET",
+    "RubyGems": "RUBYGEMS",
+}
 
-RANK = {"permissive": 0, "weak_copyleft": 1, "strong_copyleft": 2, "network_copyleft": 3,
-        "source_available": 4, "non_commercial": 5, "unknown": 6}
+RANK = {
+    "permissive": 0,
+    "weak_copyleft": 1,
+    "strong_copyleft": 2,
+    "network_copyleft": 3,
+    "source_available": 4,
+    "non_commercial": 5,
+    "unknown": 6,
+}
 
 COMMERCIAL = {
     "permissive": "Commercial-friendly: keep notices/attribution.",
-    "weak_copyleft": "Generally commercial-friendly: modifications to the licensed files/library must be shared; linking is usually fine.",
-    "strong_copyleft": "Restrictive if you distribute: combined works must be released under the same license. Internal/SaaS use is usually fine.",
-    "network_copyleft": "Restrictive including SaaS: offering modified versions over a network requires releasing source.",
-    "source_available": "Not open source: production or competing commercial use is restricted; read the terms or buy a license.",
+    "weak_copyleft": (
+        "Generally commercial-friendly: modifications to the licensed files/library must be shared; "
+        "linking is usually fine."
+    ),
+    "strong_copyleft": (
+        "Restrictive if you distribute: combined works must be released under the same license. "
+        "Internal/SaaS use is usually fine."
+    ),
+    "network_copyleft": (
+        "Restrictive including SaaS: offering modified versions over a network requires releasing source."
+    ),
+    "source_available": (
+        "Not open source: production or competing commercial use is restricted; read the terms or buy a license."
+    ),
     "non_commercial": "Commercial use is not permitted without a separate license.",
     "unknown": "License unknown or non-standard: needs human/legal review before commercial use.",
 }
 
 TABLE = [
     (r"^(AGPL|AGPL-\d)", "network_copyleft"),
-    (r"^(SSPL|BUSL|BSL-1\.1$|Elastic|ELv2|Confluent|RSAL|FSL|Fair|Commons-Clause|LicenseRef-.*(BUSL|Elastic|SSPL|Commons))", "source_available"),
-    (r"(PolyForm-Noncommercial|PolyForm-Small-Business|PolyForm-Strict|CC-BY-NC|NonCommercial|Prosperity|JSON$)", "non_commercial"),
+    (
+        (
+            r"^(SSPL|BUSL|BSL-1\.1$|Elastic|ELv2|Confluent|RSAL|FSL|Fair|Commons-Clause"
+            r"|LicenseRef-.*(BUSL|Elastic|SSPL|Commons))"
+        ),
+        "source_available",
+    ),
+    (
+        r"(PolyForm-Noncommercial|PolyForm-Small-Business|PolyForm-Strict|CC-BY-NC|NonCommercial|Prosperity|JSON$)",
+        "non_commercial",
+    ),
     (r"^(GPL|EUPL|OSL|CC-BY-SA|Sleepycat|QPL|RPL|CECILL-2|CECILL$|SimPL|ODbL|CPAL|Watcom|Ms-RL$)", "strong_copyleft"),
-    (r"^(LGPL|MPL|EPL|CDDL|CPL|Ms-RL|LPL|SPL|APSL|IPL|CECILL-C|ErlPL|NPL|Motosoto|Nokia|MS-RL|OCLC|CC-BY-SA-\d.*WITH)", "weak_copyleft"),
-    (r"^(MIT|MIT-0|X11|BSD|0BSD|Apache|ISC|Zlib|zlib|BSL-1\.0|Unlicense|CC0|PSF|Python|BlueOak|UPL|Artistic-2|WTFPL|PostgreSQL|NCSA|OpenSSL|"
-     r"Unicode|CC-BY-\d|CC-BY-4|AFL|Ruby|PHP|Zope|W3C|HPND|ICU|bzip2|curl|Beerware|MulanPSL|ECL|EFL|Fair$|Libpng|libtiff|BSD-Source|OFL|Vim|ImageMagick)", "permissive"),
+    (
+        r"^(LGPL|MPL|EPL|CDDL|CPL|Ms-RL|LPL|SPL|APSL|IPL|CECILL-C|ErlPL|NPL|Motosoto|Nokia|MS-RL|OCLC|CC-BY-SA-\d.*WITH)",
+        "weak_copyleft",
+    ),
+    (
+        (
+            r"^(MIT|MIT-0|X11|BSD|0BSD|Apache|ISC|Zlib|zlib|BSL-1\.0|Unlicense|CC0|PSF|Python|BlueOak|UPL|Artistic-2"
+            r"|WTFPL|PostgreSQL|NCSA|OpenSSL|"
+            r"Unicode|CC-BY-\d|CC-BY-4|AFL|Ruby|PHP|Zope|W3C|HPND|ICU|bzip2|curl|Beerware|MulanPSL|ECL|EFL|Fair$"
+            r"|Libpng|libtiff|BSD-Source|OFL|Vim|ImageMagick)"
+        ),
+        "permissive",
+    ),
 ]
-COMPILED = [(re.compile(rx, re.I), cat) for rx, cat in TABLE]
+COMPILED = [(re.compile(pattern, re.I), category) for pattern, category in TABLE]
+DEPSDEV_BATCH = 1000
+# license files this many directories deep or less count as the project's
+LICENSE_FILE_DEPTH = 2
 
 FILE_SIGNS = [
     (r"GNU AFFERO GENERAL PUBLIC LICENSE", "AGPL-3.0"),
@@ -65,19 +123,28 @@ FILE_SIGNS = [
     (r"CC0 1\.0 Universal", "CC0-1.0"),
     (r"The Software shall be used for Good, not Evil", "JSON"),
 ]
-LICENSE_FILE = re.compile(r"(^|/)(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE|PATENTS)([.\-_][A-Za-z0-9.\-]+)?$", re.I)
+LICENSE_FILE = re.compile(
+    r"(^|/)(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE|UNLICENSE|PATENTS)([.\-_][A-Za-z0-9.\-]+)?$", re.I
+)
 
 
-def classify_id(lid: str) -> str:
-    lid = lid.strip().strip("()")
-    if not lid or lid.upper() in ("NOASSERTION", "NONE", "UNKNOWN", "NON-STANDARD", "SEE LICENSE IN LICENSE"):
+def classify_id(license_id: str) -> str:
+    """The commercial-use category of a single SPDX id."""
+    license_id = license_id.strip().strip("()")
+    if not license_id or license_id.upper() in (
+        "NOASSERTION",
+        "NONE",
+        "UNKNOWN",
+        "NON-STANDARD",
+        "SEE LICENSE IN LICENSE",
+    ):
         return "unknown"
-    if re.search(r"WITH\s+(Classpath|GCC|LLVM|Autoconf|Bison|Font|Libtool|Universal-FOSS|OpenJDK)", lid, re.I):
+    if re.search(r"WITH\s+(Classpath|GCC|LLVM|Autoconf|Bison|Font|Libtool|Universal-FOSS|OpenJDK)", license_id, re.I):
         return "weak_copyleft"
-    base = lid.split(" WITH ")[0].strip()
-    for rx, cat in COMPILED:
-        if rx.search(base):
-            return cat
+    base = license_id.split(" WITH ")[0].strip()
+    for pattern, category in COMPILED:
+        if pattern.search(base):
+            return category
     return "unknown"
 
 
@@ -85,113 +152,162 @@ def classify_expr(expr: str | None) -> str:
     """OR -> least restrictive choice; AND -> most restrictive obligation."""
     if not expr:
         return "unknown"
-    e = expr.replace("(", " ").replace(")", " ")
-    ors = re.split(r"\s+OR\s+|/", e)
+    alternatives = re.split(r"\s+OR\s+|/", expr.replace("(", " ").replace(")", " "))
     best = None
-    for alt in ors:
-        cats = [classify_id(x) for x in re.split(r"\s+AND\s+", alt) if x.strip()]
-        worst = max(cats, key=lambda c: RANK[c]) if cats else "unknown"
+    for alternative in alternatives:
+        categories = [classify_id(part) for part in re.split(r"\s+AND\s+", alternative) if part.strip()]
+        worst = max(categories, key=lambda category: RANK[category]) if categories else "unknown"
         if best is None or RANK[worst] < RANK[best]:
             best = worst
     return best or "unknown"
 
 
+def _version_key(dep: dict) -> dict:
+    return {"system": OSV_TO_SYS[dep["ecosystem"]], "name": dep["name"], "version": dep["version"]}
+
+
 def depsdev_licenses(deps: list[dict], cap: int, errors: list) -> dict:
-    out: dict = {}
-    todo = [d for d in deps if d["ecosystem"] in OSV_TO_SYS][:cap]
-    reqs = [{"versionKey": {"system": OSV_TO_SYS[d["ecosystem"]], "name": d["name"], "version": d["version"]}} for d in todo]
+    """SPDX licenses per (system, name, version), from deps.dev's batch API or one lookup each."""
+    licenses_by_version: dict = {}
+    todo = [dep for dep in deps if dep["ecosystem"] in OSV_TO_SYS][:cap]
+    requests = [{"versionKey": _version_key(dep)} for dep in todo]
     batch_ok = False
-    for i in range(0, len(reqs), 1000):
-        res = safe_call(http_request, "https://api.deps.dev/v3alpha/versionbatch", method="POST",
-                        data={"requests": reqs[i:i + 1000]}, timeout=180, errors=errors, label="deps.dev versionbatch")
-        if not res:
+    for start in range(0, len(requests), DEPSDEV_BATCH):
+        response = safe_call(
+            http_request,
+            "https://api.deps.dev/v3alpha/versionbatch",
+            method="POST",
+            json_body={"requests": requests[start : start + DEPSDEV_BATCH]},
+            timeout=180,
+            errors=errors,
+            label="deps.dev versionbatch",
+        )
+        if not response:
             break
         batch_ok = True
-        for r in res.get("responses") or []:
-            vk = (r.get("request") or {}).get("versionKey") or {}
-            v = r.get("version") or {}
-            out[(vk.get("system"), vk.get("name"), vk.get("version"))] = v.get("licenses") or []
+        for entry in response.get("responses") or []:
+            key = (entry.get("request") or {}).get("versionKey") or {}
+            licenses = (entry.get("version") or {}).get("licenses") or []
+            licenses_by_version[(key.get("system"), key.get("name"), key.get("version"))] = licenses
     if not batch_ok:
-        for d in todo:
-            sysn = OSV_TO_SYS[d["ecosystem"]]
-            v = safe_call(http_request, f"https://api.deps.dev/v3/systems/{sysn}/packages/{urllib.parse.quote(d['name'], safe='')}"
-                          f"/versions/{urllib.parse.quote(d['version'], safe='')}", errors=None, label="deps.dev version")
-            out[(sysn, d["name"], d["version"])] = (v or {}).get("licenses") or []
-    return out
+        for dep in todo:
+            system = OSV_TO_SYS[dep["ecosystem"]]
+            version = safe_call(
+                http_request,
+                f"https://api.deps.dev/v3/systems/{system}/packages/{urllib.parse.quote(dep['name'], safe='')}"
+                f"/versions/{urllib.parse.quote(dep['version'], safe='')}",
+                errors=None,
+                label="deps.dev version",
+            )
+            licenses_by_version[(system, dep["name"], dep["version"])] = (version or {}).get("licenses") or []
+    return licenses_by_version
+
+
+def _dependency_rows(deps: list, license_map: dict) -> tuple[list, dict]:
+    rows, by_category = [], {}
+    for dep in deps:
+        licenses = license_map.get((OSV_TO_SYS.get(dep["ecosystem"]), dep["name"], dep["version"]))
+        expr = " AND ".join(licenses) if licenses else None
+        category = classify_expr(expr) if licenses is not None else "unknown"
+        rows.append(
+            {
+                "ecosystem": dep["ecosystem"],
+                "name": dep["name"],
+                "version": dep["version"],
+                "license": expr,
+                "category": category,
+                "direct": dep.get("direct"),
+                "dev_only": dep.get("dev_only"),
+                "origin": dep.get("origin"),
+                "looked_up": licenses is not None,
+            }
+        )
+        by_category[category] = by_category.get(category, 0) + 1
+    return rows, by_category
+
+
+def _license_files(src: Path) -> list:
+    files = []
+    if src.is_dir():
+        for rel in walk_files(src):
+            if LICENSE_FILE.search(rel) and rel.count("/") <= LICENSE_FILE_DEPTH:
+                text = read_text(src / rel, 200_000)
+                detected = [license_id for pattern, license_id in FILE_SIGNS if re.search(pattern, text, re.I)]
+                files.append({"path": rel, "detected": detected[:4], "top_level": "/" not in rel})
+    return files
+
+
+def _project_signals(top: list, manifest_licenses: list, primary: str | None, project_category: str) -> list:
+    signals = []
+    all_detected = {license_id for file in top for license_id in file["detected"]}
+    if len({classify_id(license_id) for license_id in all_detected}) > 1:
+        signals.append(
+            "Top-level license files mention licenses of different families (dual-licensing or extra terms "
+            "such as Commons Clause)."
+        )
+    for manifest in manifest_licenses:
+        categories = {classify_expr(expr) for expr in manifest["licenses"]}
+        if project_category not in categories and categories != {"unknown"}:
+            signals.append(
+                f"Published package {manifest['package']} declares {manifest['licenses']} which differs in family "
+                f"from the repo license {primary}."
+            )
+    return signals
 
 
 @main_guard
 def main() -> None:
+    """Classify the project's and dependencies' licenses and write data/licenses.json."""
     run = run_from_argv(__doc__)
-    cfg = load_config()
+    config = load_config()
     errors: list = []
     deps = all_dependencies(run)
-    lic_map = depsdev_licenses(deps, int(cfg["licenses"]["max_dependency_lookups"]), errors)
-
-    rows, by_cat = [], {}
-    for d in deps:
-        sysn = OSV_TO_SYS.get(d["ecosystem"])
-        lics = lic_map.get((sysn, d["name"], d["version"]))
-        expr = " AND ".join(lics) if lics else None
-        cat = classify_expr(expr) if lics is not None else "unknown"
-        row = {"ecosystem": d["ecosystem"], "name": d["name"], "version": d["version"], "license": expr,
-               "category": cat, "direct": d.get("direct"), "dev_only": d.get("dev_only"), "origin": d.get("origin"),
-               "looked_up": lics is not None}
-        rows.append(row)
-        by_cat.setdefault(cat, 0)
-        by_cat[cat] += 1
-
-    # ---- project license
+    license_map = depsdev_licenses(deps, int(config["licenses"]["max_dependency_lookups"]), errors)
+    rows, by_category = _dependency_rows(deps, license_map)
     repo = run.read("repo.json", {}) or {}
-    files = []
-    if os.path.isdir(run.src):
-        for rel in walk_files(run.src):
-            if LICENSE_FILE.search(rel) and rel.count("/") <= 2:
-                txt = read_text(os.path.join(run.src, rel), 200_000)
-                detected = [lid for rx, lid in FILE_SIGNS if re.search(rx, txt, re.I)]
-                files.append({"path": rel, "detected": detected[:4], "top_level": "/" not in rel})
+    files = _license_files(run.src)
     manifest_licenses = []
-    for o in (run.read("packages.json", {}) or {}).get("own_packages", []):
-        lic = (o.get("latest") or {}).get("licenses")
-        if lic:
-            manifest_licenses.append({"package": o["name"], "ecosystem": o["ecosystem"], "licenses": lic})
-    top = [f for f in files if f["top_level"]]
+    for package in (run.read("packages.json", {}) or {}).get("own_packages", []):
+        licenses = (package.get("latest") or {}).get("licenses")
+        if licenses:
+            manifest_licenses.append(
+                {"package": package["name"], "ecosystem": package["ecosystem"], "licenses": licenses}
+            )
+    top = [file for file in files if file["top_level"]]
     primary = repo.get("license")
     if (not primary or primary == "NOASSERTION") and top and top[0]["detected"]:
         primary = top[0]["detected"][0]
-    project_cat = classify_expr(primary)
-    signals = []
-    all_detected = {x for f in top for x in f["detected"]}
-    if len({classify_id(x) for x in all_detected}) > 1:
-        signals.append("Top-level license files mention licenses of different families (dual-licensing or extra terms such as Commons Clause).")
-    for m in manifest_licenses:
-        cats = {classify_expr(x) for x in m["licenses"]}
-        if project_cat not in cats and cats != {"unknown"}:
-            signals.append(f"Published package {m['package']} declares {m['licenses']} which differs in family from the repo license {primary}.")
-
-    def summary_for(filter_fn):
-        sel = [r for r in rows if filter_fn(r)]
-        cats = {}
-        for r in sel:
-            cats[r["category"]] = cats.get(r["category"], 0) + 1
-        return cats
-
-    out = {
-        "project": {"spdx": primary, "category": project_cat, "commercial_note": COMMERCIAL[project_cat],
-                    "github_detected": repo.get("license"), "license_files": files[:40],
-                    "published_package_licenses": manifest_licenses, "signals": signals},
-        "dependency_category_counts": by_cat,
-        "runtime_dependency_category_counts": summary_for(lambda r: not r.get("dev_only")),
-        "attention": [r for r in rows if RANK[r["category"]] >= RANK["strong_copyleft"]
-                      or (r["category"] == "unknown" and r["looked_up"])][:400],
-        "not_looked_up": sum(1 for r in rows if not r["looked_up"]),
+    project_category = classify_expr(primary)
+    runtime_counts: dict = {}
+    for row in rows:
+        if not row.get("dev_only"):
+            runtime_counts[row["category"]] = runtime_counts.get(row["category"], 0) + 1
+    licenses_report = {
+        "project": {
+            "spdx": primary,
+            "category": project_category,
+            "commercial_note": COMMERCIAL[project_category],
+            "github_detected": repo.get("license"),
+            "license_files": files[:40],
+            "published_package_licenses": manifest_licenses,
+            "signals": _project_signals(top, manifest_licenses, primary, project_category),
+        },
+        "dependency_category_counts": by_category,
+        "runtime_dependency_category_counts": runtime_counts,
+        "attention": [
+            row
+            for row in rows
+            if RANK[row["category"]] >= RANK["strong_copyleft"] or (row["category"] == "unknown" and row["looked_up"])
+        ][:400],
+        "not_looked_up": sum(1 for row in rows if not row["looked_up"]),
         "dependencies": rows[:3000],
         "category_meaning": COMMERCIAL,
         "errors": errors,
-        "notes": "Classification is a deterministic first pass over SPDX ids, not legal advice. OR picks the least restrictive option, AND the most.",
+        "notes": "Classification is a deterministic first pass over SPDX ids, not legal advice. OR picks the least "
+        "restrictive option, AND the most.",
     }
-    run.write("licenses.json", out)
-    log(f"licenses: project {primary} ({project_cat}); deps by category {by_cat}")
+    run.write("licenses.json", licenses_report)
+    log(f"licenses: project {primary} ({project_category}); deps by category {by_category}")
 
 
 if __name__ == "__main__":

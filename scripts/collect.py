@@ -5,20 +5,22 @@ stops the others; failures become "unassessable" coverage, never extra risk.
 
 Usage: python -I collect.py <run_dir> [--skip name,name]
 """
+
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import Run, load_config, log, now_iso, write_json  # noqa: E402
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from common import Run, Status, load_config, log, now_iso, write_json  # noqa: E402
+from sandbox import detect_engine  # noqa: E402
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 LITE_STAGES = [
     ["inventory", "lockfiles", "workflows", "history"],
     ["packages", "health"],
@@ -34,71 +36,100 @@ DEEP_STAGES = [
     ["intel", "licenses", "releases", "contributors", "reputation"],
     ["deep_scan", "forensics_adapter"],
 ]
+TIMEOUTS = {"deep_scan": 14400, "resolve": 7200}
+DEFAULT_TIMEOUT = 3600
+EXIT_REQUIRED_MISSING = 4
 
 
 def choose_mode() -> dict:
-    cfg = load_config()
-    want = cfg.get("mode", "auto")
+    """Deep mode when a container engine works (or is required), else lite."""
+    config = load_config()
+    want = config.get("mode", "auto")
     if want == "lite":
         return {"mode": "lite", "requested": want}
-    from sandbox import detect_engine
-    eng = detect_engine(cfg)
-    if eng.get("ok"):
-        return {"mode": "deep", "requested": want, "engine": eng.get("engine"), "engine_version": eng.get("version")}
+    engine = detect_engine(config)
+    if engine.get("ok"):
+        return {
+            "mode": "deep",
+            "requested": want,
+            "engine": engine.get("engine"),
+            "engine_version": engine.get("version"),
+        }
     if want == "deep":
-        return {"mode": "required_missing", "requested": want, "error": eng.get("error")}
-    return {"mode": "lite", "requested": want, "deep_unavailable": eng.get("error")}
+        return {"mode": "required_missing", "requested": want, "error": engine.get("error")}
+    return {"mode": "lite", "requested": want, "deep_unavailable": engine.get("error")}
 
 
 def run_one(name: str, run: Run) -> dict:
-    t0 = time.time()
-    logf = os.path.join(run.data, "logs", f"{name}.log")
-    os.makedirs(os.path.dirname(logf), exist_ok=True)
+    """Run one collector as an isolated Python process and record how it went."""
+    started = time.time()
+    log_file = run.data_dir / "logs" / f"{name}.log"
+    log_file.parent.mkdir(parents=True, exist_ok=True)
     try:
-        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, f"{name}.py"), run.root],
-                           capture_output=True, timeout={"deep_scan": 14400, "resolve": 7200}.get(name, 3600), cwd=run.tmp)
-        with open(logf, "wb") as f:
-            f.write(r.stderr + b"\n" + r.stdout)
-        status = "ok" if r.returncode == 0 else "failed"
-        tail = r.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
+        completed = subprocess.run(
+            [sys.executable, "-I", str(HERE / f"{name}.py"), str(run.root)],
+            capture_output=True,
+            timeout=TIMEOUTS.get(name, DEFAULT_TIMEOUT),
+            cwd=run.tmp_dir,
+            check=False,
+        )
+        log_file.write_bytes(completed.stderr + b"\n" + completed.stdout)
+        status = Status.OK if completed.returncode == 0 else Status.FAILED
+        tail = completed.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
     except subprocess.TimeoutExpired:
-        status, tail = "timeout", []
-    return {"collector": name, "status": status, "seconds": round(time.time() - t0, 1), "log": os.path.relpath(logf, run.root), "tail": tail}
+        status, tail = Status.TIMEOUT, []
+    return {
+        "collector": name,
+        "status": status,
+        "seconds": round(time.time() - started, 1),
+        "log": str(log_file.relative_to(run.root)),
+        "tail": tail,
+    }
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("run_dir")
-    ap.add_argument("--skip", default="")
-    a = ap.parse_args()
-    run = Run(a.run_dir).ensure()
-    skip = {s.strip() for s in a.skip.split(",") if s.strip()}
+    """Run the collectors stage by stage and print a summary as JSON."""
+    parser = argparse.ArgumentParser()
+    parser.add_argument("run_dir")
+    parser.add_argument("--skip", default="")
+    args = parser.parse_args()
+    run = Run.create(args.run_dir)
+    skip = {name.strip() for name in args.skip.split(",") if name.strip()}
     mode = choose_mode()
     log(f"mode: {mode}")
     if mode["mode"] == "required_missing":
-        write_json(os.path.join(run.data, "collect_status.json"), {"mode": mode, "collectors": [], "failed": []})
-        print(json.dumps({"run_dir": run.root, "mode": "required_missing", "error": mode.get("error")}, indent=2))
-        sys.exit(4)
+        write_json(run.data_dir / "collect_status.json", {"mode": mode, "collectors": [], "failed": []})
+        print(json.dumps({"run_dir": str(run.root), "mode": "required_missing", "error": mode.get("error")}, indent=2))
+        sys.exit(EXIT_REQUIRED_MISSING)
     results = []
     started = now_iso()
-    for stage in (DEEP_STAGES if mode["mode"] == "deep" else LITE_STAGES):
-        todo = [s for s in stage if s not in skip]
-        with ThreadPoolExecutor(max_workers=len(todo) or 1) as ex:
-            for res in ex.map(lambda n: run_one(n, run), todo):
-                log(f"{res['collector']}: {res['status']} ({res['seconds']}s)")
-                results.append(res)
-    status = {"mode": mode, "started": started, "finished": now_iso(), "collectors": results,
-              "failed": [r["collector"] for r in results if r["status"] != "ok"], "skipped": sorted(skip)}
-    write_json(os.path.join(run.data, "collect_status.json"), status)
-    rf = run.read("repo_forensics.json", {}) or {}
+    for stage in DEEP_STAGES if mode["mode"] == "deep" else LITE_STAGES:
+        todo = [name for name in stage if name not in skip]
+        with ThreadPoolExecutor(max_workers=len(todo) or 1) as executor:
+            for collector_status in executor.map(lambda name: run_one(name, run), todo):
+                log(f"{collector_status['collector']}: {collector_status['status']} ({collector_status['seconds']}s)")
+                results.append(collector_status)
+    status = {
+        "mode": mode,
+        "started": started,
+        "finished": now_iso(),
+        "collectors": results,
+        "failed": [
+            collector_status["collector"] for collector_status in results if collector_status["status"] != Status.OK
+        ],
+        "skipped": sorted(skip),
+    }
+    write_json(run.data_dir / "collect_status.json", status)
+    forensics = run.read("repo_forensics.json", {}) or {}
+    diffs = Path(run.diffs)
     summary = {
-        "run_dir": run.root,
+        "run_dir": str(run.root),
         "mode": mode["mode"],
         "deep_unavailable": mode.get("deep_unavailable"),
         "failed_collectors": status["failed"],
-        "repo_forensics": rf.get("status"),
-        "data_files": sorted(f for f in os.listdir(run.data) if f.endswith(".json")),
-        "diffs": len(os.listdir(run.diffs)) if os.path.isdir(run.diffs) else 0,
+        "repo_forensics": forensics.get("status"),
+        "data_files": sorted(path.name for path in run.data_dir.iterdir() if path.name.endswith(".json")),
+        "diffs": len(list(diffs.iterdir())) if diffs.is_dir() else 0,
     }
     print(json.dumps(summary, indent=2))
 

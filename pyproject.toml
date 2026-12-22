@@ -1,0 +1,98 @@
+[project]
+name = "repo-risk"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[tool.ruff]
+# Enforce max characters per line (default is 88)
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E",        # pycodestyle errors
+    "W",        # pycodestyle warnings
+    "F",        # Pyflakes
+    "I",        # isort: sort imports
+    "B",        # flake8-bugbear: likely bugs
+    "PL",       # Pylint-style checks
+    "N",        # pep8-naming: snake_case functions, CapWords classes
+    "UP",       # pyupgrade: newer syntax for the target Python version
+    "C4",       # flake8-comprehensions: unnecessary list/dict/set calls
+    "SIM",      # flake8-simplify: common simplifications
+    "PTH",      # flake8-use-pathlib: pathlib instead of os.path
+    "RET",      # flake8-return: good return practices
+    "ISC",      # flake8-implicit-str-concat: accidental string concatenation
+    "ICN",      # flake8-import-conventions: np, pd, plt, ...
+    "TID",      # flake8-tidy-imports: no parent relative imports
+    "TD",       # flake8-todos: well-formed TODO comments
+    "NPY",      # NumPy-specific rules
+    "T20",      # flake8-print: no print()/pprint(); use logging (allowed in CLI modules, see below)
+    "D101",     # docstring on public classes
+    "D102",     # docstring on public methods
+    "D103",     # docstring on public functions
+]
+ignore = [
+    "RET504",   # assigning a variable before returning it can help debugging
+]
+
+[tool.ruff.lint.per-file-ignores]
+# CLI modules may print: their output is the user interface
+"**/cli.py" = ["T20"]
+"**/cli/**" = ["T20"]
+"**/__main__.py" = ["T20"]
+# repo-risk's command-line scripts: their stdout is what the skill and the host read
+"scripts/acquire.py" = ["T20"]
+"scripts/collect.py" = ["T20"]
+"scripts/sandbox.py" = ["T20"]
+"scripts/score.py" = ["T20"]
+"container/**" = ["T20"]
+# pytest test functions are named for what they test
+"tests/**" = ["D103"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+# Command-line arguments are always parsed with argparse
+"sys.argv".msg = "Parse command-line arguments with argparse; parse_args() reads sys.argv itself."
+"getopt".msg = "Parse command-line arguments with argparse."
+"optparse".msg = "Parse command-line arguments with argparse."
+
+[tool.pylint.format]
+# Enforce a strict file size limit in lines (Pylint defaults to 1000)
+max-module-lines = 600
+
+[tool.pylint.main]
+# Ruff handles everything else; pylint only checks file length and readable names
+disable = ["all"]
+enable = ["too-many-lines", "invalid-name", "disallowed-name"]
+
+[tool.pylint.basic]
+# Names are snake_case words of at least 3 characters: `user_count`, not `uc` or `n`.
+# Single letters stay allowed in comprehensions and lambdas (pylint's inlinevar-rgx).
+variable-rgx = "^_{0,2}[a-z][a-z0-9_]{2,}$"
+argument-rgx = "^_{0,2}[a-z][a-z0-9_]{2,}$"
+attr-rgx = "^_{0,2}[a-z][a-z0-9_]{2,}$"
+function-rgx = "^_{0,2}[a-z][a-z0-9_]{2,}$"
+method-rgx = "^_{0,2}[a-z][a-z0-9_]{2,}$"
+# Module-level names: UPPER_CASE constants, or snake_case such as `logger = logging.getLogger(__name__)`
+const-rgx = "^(_?[A-Z][A-Z0-9_]*|_?[a-z][a-z0-9_]{2,})$"
+# Short names that are still clear
+good-names = ["_", "id", "db", "ok", "x", "y", "z"]
+# Vague names and abbreviations: use the full word for what it holds
+bad-names = [
+    "foo", "bar", "baz", "tmp", "temp", "val", "obj", "data", "info", "res", "ret", "buf",
+    "cfg", "conf", "mgr", "idx", "cnt", "num", "arr", "lst", "dct", "msg", "req", "resp",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# The project is not installed as a package, so tests import its code from the root (flat layout) or src/
+pythonpath = [".", "src"]
+
+[dependency-groups]
+dev = [
+    "pre-commit",
+    "pylint",
+    "pytest",
+    "ruff",
+]
+
