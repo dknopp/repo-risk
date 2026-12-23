@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from repo_risk.core import Run, load_config
+from repo_risk.source.inventory import InventoryTool
 from repo_risk.source.workflows import WorkflowsTool
 from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 
@@ -20,17 +21,19 @@ class Check(StrEnum):
     """
 
     WORKFLOWS = "workflows"
+    INVENTORY = "inventory"
 
 
 REGISTRY: dict[Check, Tool] = {
     Check.WORKFLOWS: WorkflowsTool(),
+    Check.INVENTORY: InventoryTool(),
 }
 
 # checks whose scripts/<name>.py differs from the data file name
 SCRIPT_NAMES: dict[Check, str] = {}
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
-PENDING_REVIEW: frozenset[Check] = frozenset()
+PENDING_REVIEW: frozenset[Check] = frozenset({Check.INVENTORY})
 
 
 def script_name(check: Check) -> str:
