@@ -8,6 +8,10 @@ from typing import Any
 
 from repo_risk.core import Run, load_config
 from repo_risk.history.tool import HistoryTool
+from repo_risk.licenses.tool import LicensesTool
+from repo_risk.project.contributors.tool import ContributorsTool
+from repo_risk.project.health.tool import HealthTool
+from repo_risk.project.reputation.tool import ReputationTool
 from repo_risk.source.forensics import RepoForensicsTool
 from repo_risk.source.inventory import InventoryTool
 from repo_risk.source.scanners import ScannersTool
@@ -36,6 +40,10 @@ class Check(StrEnum):
     INVENTORY = "inventory"
     SCANNERS = "scanners"
     REPO_FORENSICS = "repo_forensics"
+    HEALTH = "health"
+    REPUTATION = "reputation"
+    CONTRIBUTORS = "contributors"
+    LICENSES = "licenses"
 
 
 REGISTRY: dict[Check, Tool] = {
@@ -48,6 +56,10 @@ REGISTRY: dict[Check, Tool] = {
     Check.INVENTORY: InventoryTool(),
     Check.SCANNERS: ScannersTool(),
     Check.REPO_FORENSICS: RepoForensicsTool(),
+    Check.HEALTH: HealthTool(),
+    Check.REPUTATION: ReputationTool(),
+    Check.CONTRIBUTORS: ContributorsTool(),
+    Check.LICENSES: LicensesTool(),
 }
 
 # checks whose scripts/<name>.py differs from the data file name
@@ -58,8 +70,22 @@ SCRIPT_NAMES: dict[Check, str] = {Check.REPO_FORENSICS: "forensics_adapter"}
 # packages, intel and releases also finish ok when every lookup failed (see their `errors`): the review should
 # decide when they are unassessable
 # inventory: "Proposed: replace with YARA-X" there; no registered decision yet
+# health: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
+# reputation: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
+# contributors: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
+# licenses: "Proposed" replace (osv-scanner --licenses + ScanCode LicenseDB) in docs/checks-review.md; not decided
 PENDING_REVIEW: frozenset[Check] = frozenset(
-    {Check.HISTORY, Check.PACKAGES, Check.INTEL, Check.RELEASES, Check.INVENTORY}
+    {
+        Check.HISTORY,
+        Check.PACKAGES,
+        Check.INTEL,
+        Check.RELEASES,
+        Check.INVENTORY,
+        Check.HEALTH,
+        Check.REPUTATION,
+        Check.CONTRIBUTORS,
+        Check.LICENSES,
+    }
 )
 
 
