@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from repo_risk.core import Run, load_config
+from repo_risk.source.forensics import RepoForensicsTool
 from repo_risk.source.inventory import InventoryTool
 from repo_risk.source.scanners import ScannersTool
 from repo_risk.source.workflows import WorkflowsTool
@@ -24,16 +25,18 @@ class Check(StrEnum):
     WORKFLOWS = "workflows"
     INVENTORY = "inventory"
     SCANNERS = "scanners"
+    REPO_FORENSICS = "repo_forensics"
 
 
 REGISTRY: dict[Check, Tool] = {
     Check.WORKFLOWS: WorkflowsTool(),
     Check.INVENTORY: InventoryTool(),
     Check.SCANNERS: ScannersTool(),
+    Check.REPO_FORENSICS: RepoForensicsTool(),
 }
 
 # checks whose scripts/<name>.py differs from the data file name
-SCRIPT_NAMES: dict[Check, str] = {}
+SCRIPT_NAMES: dict[Check, str] = {Check.REPO_FORENSICS: "forensics_adapter"}
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
 PENDING_REVIEW: frozenset[Check] = frozenset({Check.INVENTORY})
