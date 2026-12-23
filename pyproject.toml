@@ -2,11 +2,14 @@
 name = "repo-risk"
 version = "0.1.0"
 requires-python = ">=3.12"
-# Runtime tools only: the collectors stay standard-library Python and call these as programs.
+# Runtime dependencies. zizmor runs as a program; jsonschema is imported to validate repo-risk's own JSON
+# outputs against schemas/.
 # Pinned exactly and hash-locked in uv.lock; the skill runs every script through
 # `uv run --locked --no-dev --no-build`, so the hashes are verified and nothing is built from source.
 # Change a pin only together with a review of the new release (see docs/checks-review.md).
 dependencies = [
+    "jsonschema==4.26.0",  # validates repo-risk's own JSON outputs (MIT)
+    "referencing==0.37.0",  # resolves $ref between the files in schemas/ (MIT)
     "zizmor==1.33.1",  # GitHub Actions analysis (MIT), always run --offline
 ]
 

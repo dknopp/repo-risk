@@ -131,9 +131,11 @@ container escape would land in a throwaway VM rather than one you use for other 
 Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), git, and (recommended) the `gh` CLI logged in for API rate limits.
 
 repo-risk runs its scripts with `uv run --locked`, which builds its own environment in the plugin
-folder from [uv.lock](uv.lock) on first use. Its only runtime dependency is
-[zizmor](https://github.com/zizmorcore/zizmor) (MIT, GitHub Actions analysis), pinned to an exact
-version with every wheel hash-checked; nothing is built from source (`no-build`).
+folder from [uv.lock](uv.lock) on first use. Its runtime dependencies are
+[zizmor](https://github.com/zizmorcore/zizmor) (MIT, GitHub Actions analysis) and
+[jsonschema](https://github.com/python-jsonschema/jsonschema) (MIT, with `referencing`), which validates
+repo-risk's own outputs against `schemas/`. Each is pinned to an exact version with every wheel
+hash-checked; nothing is built from source (`no-build`).
 
 ```
 /plugin marketplace add dknopp/repo-risk
