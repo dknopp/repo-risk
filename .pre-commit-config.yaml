@@ -22,6 +22,7 @@ repos:
         entry: uv run pylint
         language: system
         types: [python]
+        files: ^(src|scripts|container|tests)/
       - id: pytest
         name: pytest
         entry: uv run pytest -q

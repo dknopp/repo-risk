@@ -17,6 +17,8 @@ no-build = true
 [tool.ruff]
 # Enforce max characters per line (default is 88)
 line-length = 120
+# .pytools holds planning notes, not code
+extend-exclude = [".pytools"]
 
 [tool.ruff.lint]
 select = [
