@@ -156,17 +156,31 @@ class WorkflowTests(unittest.TestCase):
         self.assertTrue({"dangerous-triggers", "template-injection", "unpinned-uses"} <= idents, idents)
         self.assertEqual({finding["file"] for finding in report["findings"]}, {".github/workflows/x.yml"})
         self.assertEqual(report["worst_severity"], "High")
+        self.assertEqual(report["check"], "workflows")
+        self.assertEqual(report["tool"], "zizmor")
+        self.assertTrue(report["tool_version"].startswith("zizmor"), report["tool_version"])
+        self.assertIn("data/scanner_raw/zizmor.json", report["artifacts"])
+        self.assertTrue(report["normalized_findings"])
 
     def test_missing_zizmor_is_not_clean(self):
         """Without zizmor the check is recorded as not installed, never as clean."""
         with (
-            mock.patch.object(workflows, "find_zizmor", return_value=None),
+            mock.patch("repo_risk.tools.sources.shutil.which", return_value=None),
             mock.patch.object(sys, "argv", ["workflows.py", str(self.run.root)]),
         ):
             workflows.main()
         report = self.run.read("workflows.json")
         self.assertEqual(report["status"], common.Status.NOT_INSTALLED)
         self.assertNotIn("findings", report)
+        self.assertEqual(
+            report["reason"], "zizmor is not installed beside this Python; run the scripts with `uv run --locked`"
+        )
+        self.assertEqual(report["check"], "workflows")
+        self.assertTrue(report["errors"])
+        envelope = {"check", "tool", "tool_version", "started", "finished", "artifacts", "errors"}
+        self.assertEqual(
+            set(report) - envelope - {"normalized_findings"}, {"engine", "workflow_files", "status", "reason", "notes"}
+        )
 
     def test_environment_has_no_credentials(self):
         """zizmor never receives a GitHub token, so it cannot run online audits."""
