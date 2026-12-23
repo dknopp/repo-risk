@@ -8,6 +8,7 @@ from typing import Any
 
 from repo_risk.core import Run, load_config
 from repo_risk.history.tool import HistoryTool
+from repo_risk.project.contributors.tool import ContributorsTool
 from repo_risk.project.health.tool import HealthTool
 from repo_risk.project.reputation.tool import ReputationTool
 from repo_risk.source.workflows import WorkflowsTool
@@ -25,6 +26,7 @@ class Check(StrEnum):
     WORKFLOWS = "workflows"
     HEALTH = "health"
     REPUTATION = "reputation"
+    CONTRIBUTORS = "contributors"
 
 
 REGISTRY: dict[Check, Tool] = {
@@ -32,13 +34,15 @@ REGISTRY: dict[Check, Tool] = {
     Check.WORKFLOWS: WorkflowsTool(),
     Check.HEALTH: HealthTool(),
     Check.REPUTATION: ReputationTool(),
+    Check.CONTRIBUTORS: ContributorsTool(),
 }
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
 # history: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
 # health: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
 # reputation: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
-PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.HEALTH, Check.REPUTATION})
+# contributors: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
+PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.HEALTH, Check.REPUTATION, Check.CONTRIBUTORS})
 
 
 def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:

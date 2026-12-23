@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/contributors.schema.json",
+  "title": "data/contributors.json: contributor and maintainer governance signals",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "profiles",
+    "candidates_considered",
+    "method",
+    "limitations"
+  ],
+  "properties": {
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "login",
+          "relationship",
+          "commits_in_window",
+          "flagged_commits_in_window",
+          "first_commit_here",
+          "governance_files",
+          "flags",
+          "account_exists"
+        ],
+        "properties": {
+          "login": {
+            "type": "string"
+          },
+          "relationship": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "authored flagged commits",
+                "listed in governance file",
+                "recent author",
+                "top all-time contributor"
+              ]
+            }
+          },
+          "commits_in_window": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "flagged_commits_in_window": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "first_commit_here": {
+            "$ref": "#/$defs/nstr"
+          },
+          "governance_files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "account_exists": {
+            "type": "boolean"
+          },
+          "type": {
+            "$ref": "#/$defs/nstr"
+          },
+          "account_created": {
+            "$ref": "#/$defs/nstr"
+          },
+          "company": {
+            "$ref": "#/$defs/nstr"
+          },
+          "blog": {
+            "$ref": "#/$defs/nstr"
+          },
+          "display_name": {
+            "$ref": "#/$defs/nstr"
+          },
+          "public_repos": {
+            "$ref": "#/$defs/nint"
+          },
+          "followers": {
+            "$ref": "#/$defs/nint"
+          },
+          "following": {
+            "$ref": "#/$defs/nint"
+          },
+          "account_age_days_at_first_contribution": {
+            "type": "integer"
+          },
+          "account_age_days": {
+            "type": "integer"
+          },
+          "public_orgs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/nstr"
+            },
+            "maxItems": 15
+          },
+          "has_public_signing_keys": {
+            "type": "boolean"
+          },
+          "recent_public_events": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recent_event_share_in_this_repo": {
+            "$ref": "#/$defs/nnum"
+          },
+          "recent_other_repos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/nstr"
+            },
+            "maxItems": 6
+          },
+          "owned_non_fork_repos_sampled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "created_release_tags": {
+            "const": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "candidates_considered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "method": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "nstr": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nint": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nnum": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  }
+}
