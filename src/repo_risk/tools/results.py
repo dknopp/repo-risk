@@ -71,6 +71,7 @@ UNASSESSABLE: frozenset[Status] = frozenset(
         Status.NOT_FOUND,
         Status.REQUIRED_MISSING,
         Status.INVALID,
+        Status.ENGINE_UNAVAILABLE,
     }
 )
 # Keys Results.to_json writes itself; a check's payload must not use them

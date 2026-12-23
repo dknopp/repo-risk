@@ -1,0 +1,8 @@
+{
+  "status": "engine_unavailable",
+  "engine": {
+    "ok": false,
+    "engine": null,
+    "error": "podman: not found; docker: not found"
+  }
+}

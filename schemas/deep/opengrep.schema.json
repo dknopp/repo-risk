@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/deep/opengrep.schema.json",
+  "title": "deep_scan step opengrep: Opengrep SAST (keys under deep_scan.json tools)",
+  "type": "object",
+  "properties": {
+    "opengrep": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/brief"
+        }
+      ],
+      "properties": {
+        "rule_sets": {
+          "type": "array"
+        },
+        "errors": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

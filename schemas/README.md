@@ -4,6 +4,9 @@ JSON Schemas (draft 2020-12) for the JSON repo-risk reads and writes.
 
 - `common/`: the `Results` envelope, `Finding`, `Status`, the `invalid` record and the generic data-file schema.
 - `data/<name>.schema.json`: the schema of the run's `data/<name>.json`.
+- `deep/<step>.schema.json`: one payload schema per deep_scan step (`repo_risk.checks.DeepStep`): the keys that step
+  writes under `deep_scan.json` `tools`. `data/deep_scan.schema.json` composes them all; `deep/common.schema.json`
+  holds the shared sandbox-run, brief and egress shapes.
 - `findings/checkpoint.schema.json`: what each checkpoint subagent returns
   (see `skills/repo-risk/references/finding-schema.md`).
 - `config/`: `default-config.json` (and the user's override) and `host-tools.json`.

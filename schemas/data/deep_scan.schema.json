@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/deep_scan.schema.json",
+  "title": "data/deep_scan.json: deep mode's analyze tier",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "engine",
+          "images",
+          "tools",
+          "sandbox_runs",
+          "notes"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "engine_unavailable"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "engine"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "engine": {
+      "type": "object"
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "tools": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "../deep/full_clone.schema.json"
+        },
+        {
+          "$ref": "../deep/betterleaks.schema.json"
+        },
+        {
+          "$ref": "../deep/sigverify.schema.json"
+        },
+        {
+          "$ref": "../deep/syft_grype.schema.json"
+        },
+        {
+          "$ref": "../deep/govulncheck.schema.json"
+        },
+        {
+          "$ref": "../deep/malcontent.schema.json"
+        },
+        {
+          "$ref": "../deep/capa.schema.json"
+        },
+        {
+          "$ref": "../deep/guarddog.schema.json"
+        },
+        {
+          "$ref": "../deep/ci.schema.json"
+        },
+        {
+          "$ref": "../deep/opengrep.schema.json"
+        },
+        {
+          "$ref": "../deep/scancode.schema.json"
+        },
+        {
+          "$ref": "../deep/scc.schema.json"
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "sandbox_runs": {
+      "type": "array",
+      "items": {
+        "$ref": "../deep/common.schema.json#/$defs/sandbox_run"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false
+}

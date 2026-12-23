@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/deep/capa.schema.json",
+  "title": "deep_scan step capa: capa per bundled executable (keys under deep_scan.json tools)",
+  "type": "object",
+  "properties": {
+    "capa": {
+      "type": "object",
+      "required": [
+        "binaries_analysed",
+        "results"
+      ],
+      "properties": {
+        "binaries_analysed": {
+          "type": "integer"
+        },
+        "results": {
+          "type": "object",
+          "additionalProperties": {
+            "allOf": [
+              {
+                "$ref": "common.schema.json#/$defs/brief"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

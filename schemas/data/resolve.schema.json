@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/resolve.schema.json",
+  "title": "data/resolve.json: deep mode's resolve tier",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "mode",
+          "engine",
+          "items",
+          "dependency_count",
+          "dependencies",
+          "lockfiles",
+          "osv_scanner",
+          "non_registry_sources",
+          "egress_denied",
+          "sandbox_runs",
+          "notes"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "engine_unavailable"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "mode",
+          "engine"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "mode": {
+      "const": "deep"
+    },
+    "engine": {
+      "type": "object"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "ecosystem",
+          "status"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "project_lock",
+              "consumer_tree"
+            ]
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "../common/status.schema.json"
+          },
+          "egress": {
+            "$ref": "../deep/common.schema.json#/$defs/egress"
+          },
+          "stderr_tail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "dependency_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "lockfiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "osv_scanner": {
+      "type": "object"
+    },
+    "non_registry_sources": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "egress_denied": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "sandbox_runs": {
+      "type": "array",
+      "items": {
+        "$ref": "../deep/common.schema.json#/$defs/sandbox_run"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false
+}

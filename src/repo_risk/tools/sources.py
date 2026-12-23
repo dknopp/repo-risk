@@ -13,6 +13,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from repo_risk.core import PLUGIN_ROOT
+from repo_risk.tools.spdx import License
 
 
 class ToolUnavailableError(Exception):
@@ -25,6 +26,7 @@ class SourceKind(StrEnum):
     UV_LOCK = "uv.lock"
     HOST_TOOLS = "config/host-tools.json"
     USER_INSTALLED = "user-installed"  # not pinned by repo-risk
+    CONTAINER = "container/images.json"
 
 
 class ToolSource(ABC):
@@ -146,3 +148,60 @@ class UserInstalled(ToolSource):
             if found := shutil.which(command):
                 return Path(found)
         raise ToolUnavailableError(f"{self.program} is not installed (looked for {', '.join(self.commands)} on PATH)")
+
+
+@dataclass(frozen=True)
+class ContainerImage(ToolSource):
+    """A program that runs only inside a deep-mode container image (container/images.json).
+
+    The version comes from the existing pins: the Containerfile's `ARG <version_arg>=` line, else the
+    `<program>==` line of a hash-locked requirements file, else the image's own pin (its `ref` digest, or its
+    `tag` for a built image). That last fallback pins the image, not the program: an apt-installed program
+    such as git has no version pin of its own.
+    """
+
+    program: str
+    image: str  # the key in container/images.json
+    license: License
+    version_arg: str | None = None
+    lock: str | None = None  # a requirements lock in container/
+    container_dir: Path = PLUGIN_ROOT / "container"
+
+    @property
+    def name(self) -> str:
+        """The program's name."""
+        return self.program
+
+    @property
+    def kind(self) -> SourceKind:
+        """Pinned through container/images.json and the files it builds from."""
+        return SourceKind.CONTAINER
+
+    def _image_spec(self) -> dict | None:
+        images = json.loads((self.container_dir / "images.json").read_text(encoding="utf-8"))
+        spec = images.get(self.image) if not self.image.startswith("_") else None
+        return spec if isinstance(spec, dict) else None
+
+    def pinned_version(self) -> str | None:
+        """The program's pinned version (or the image's pin), or None when nothing pins it."""
+        spec = self._image_spec()
+        if spec is None:
+            return None
+        if self.version_arg:
+            if not spec.get("build"):
+                return None
+            prefix = f"ARG {self.version_arg}="
+            lines = (self.container_dir / spec["build"]).read_text(encoding="utf-8").splitlines()
+            return next((line.strip()[len(prefix) :] for line in lines if line.strip().startswith(prefix)), None)
+        if self.lock:
+            prefix = f"{self.program}=="
+            lines = (self.container_dir / self.lock).read_text(encoding="utf-8").splitlines()
+            found = next((line.strip() for line in lines if line.strip().startswith(prefix)), None)
+            return found[len(prefix) :].removesuffix("\\").strip() if found else None
+        if spec.get("ref"):
+            return str(spec["ref"]).rsplit("@", 1)[-1] if "@" in spec["ref"] else None
+        return spec.get("tag")
+
+    def locate(self) -> Path:
+        """Never on the host: the program exists only in the image."""
+        raise ToolUnavailableError(f"{self.program} runs only inside the deep-mode container sandbox")

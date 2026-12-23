@@ -7,6 +7,12 @@ from enum import StrEnum
 from typing import Any
 
 from repo_risk.core import Run, load_config
+from repo_risk.deep.resolve.resolver import ResolveTool
+from repo_risk.deep.scan.code import CiStep, OpengrepStep, ScancodeStep, SccStep
+from repo_risk.deep.scan.collector import DeepScanTool
+from repo_risk.deep.scan.history import BetterleaksStep, FullCloneStep, SigverifyStep
+from repo_risk.deep.scan.malware import CapaStep, GuarddogStep, MalcontentStep
+from repo_risk.deep.scan.sbom import GovulncheckStep, SyftGrypeStep
 from repo_risk.history.tool import HistoryTool
 from repo_risk.licenses.tool import LicensesTool
 from repo_risk.project.contributors.tool import ContributorsTool
@@ -44,7 +50,44 @@ class Check(StrEnum):
     REPUTATION = "reputation"
     CONTRIBUTORS = "contributors"
     LICENSES = "licenses"
+    RESOLVE = "resolve"
+    DEEP_SCAN = "deep_scan"
 
+
+class DeepStep(StrEnum):
+    """deep_scan's steps, run in this order; each writes keys under deep_scan.json `tools`.
+
+    A step is a Tool but not a check: it has no entry point or data file of its own.
+    """
+
+    FULL_CLONE = "full_clone"
+    BETTERLEAKS = "betterleaks"
+    SIGVERIFY = "sigverify"
+    SYFT_GRYPE = "syft_grype"
+    GOVULNCHECK = "govulncheck"
+    MALCONTENT = "malcontent"
+    CAPA = "capa"
+    GUARDDOG = "guarddog"
+    CI = "ci"
+    OPENGREP = "opengrep"
+    SCANCODE = "scancode"
+    SCC = "scc"
+
+
+DEEP_STEPS: dict[DeepStep, Tool] = {
+    DeepStep.FULL_CLONE: FullCloneStep(),
+    DeepStep.BETTERLEAKS: BetterleaksStep(),
+    DeepStep.SIGVERIFY: SigverifyStep(),
+    DeepStep.SYFT_GRYPE: SyftGrypeStep(),
+    DeepStep.GOVULNCHECK: GovulncheckStep(),
+    DeepStep.MALCONTENT: MalcontentStep(),
+    DeepStep.CAPA: CapaStep(),
+    DeepStep.GUARDDOG: GuarddogStep(),
+    DeepStep.CI: CiStep(),
+    DeepStep.OPENGREP: OpengrepStep(),
+    DeepStep.SCANCODE: ScancodeStep(),
+    DeepStep.SCC: SccStep(),
+}
 
 REGISTRY: dict[Check, Tool] = {
     Check.HISTORY: HistoryTool(),
@@ -60,6 +103,8 @@ REGISTRY: dict[Check, Tool] = {
     Check.REPUTATION: ReputationTool(),
     Check.CONTRIBUTORS: ContributorsTool(),
     Check.LICENSES: LicensesTool(),
+    Check.RESOLVE: ResolveTool(),
+    Check.DEEP_SCAN: DeepScanTool(DEEP_STEPS),
 }
 
 # checks whose scripts/<name>.py differs from the data file name
@@ -74,7 +119,8 @@ SCRIPT_NAMES: dict[Check, str] = {Check.REPO_FORENSICS: "forensics_adapter"}
 # reputation: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
 # contributors: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
 # licenses: "Proposed" replace (osv-scanner --licenses + ScanCode LicenseDB) in docs/checks-review.md; not decided
-PENDING_REVIEW: frozenset[Check] = frozenset(
+# resolve, deep_scan and sigverify: repo-risk's own orchestration and signature check, only "Proposed" there
+PENDING_REVIEW: frozenset[Check | DeepStep] = frozenset(
     {
         Check.HISTORY,
         Check.PACKAGES,
@@ -85,6 +131,9 @@ PENDING_REVIEW: frozenset[Check] = frozenset(
         Check.REPUTATION,
         Check.CONTRIBUTORS,
         Check.LICENSES,
+        Check.RESOLVE,
+        Check.DEEP_SCAN,
+        DeepStep.SIGVERIFY,
     }
 )
 
@@ -94,9 +143,14 @@ def script_name(check: Check) -> str:
     return SCRIPT_NAMES.get(check, check.value)
 
 
-def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:
-    """The self-defined checks in the registry whose decision is None, sorted."""
-    registry = REGISTRY if registry is None else registry
+def all_tools() -> dict[Check | DeepStep, Tool]:
+    """Every registered Tool: the checks, then the deep_scan steps."""
+    return {**REGISTRY, **DEEP_STEPS}
+
+
+def pending_review(registry: Mapping[Any, Tool] | None = None) -> list[Check | DeepStep]:
+    """The self-defined checks and steps in the registry (default: all_tools()) whose decision is None, sorted."""
+    registry = all_tools() if registry is None else registry
     return sorted(
         check for check, tool in registry.items() if isinstance(tool, SelfDefinedTool) and tool.decision is None
     )

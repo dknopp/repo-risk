@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/deep/sigverify.schema.json",
+  "title": "deep_scan step sigverify: Commit signatures checked locally against GitHub-published keys (keys under deep_scan.json tools)",
+  "type": "object",
+  "properties": {
+    "sigverify": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/brief"
+        }
+      ],
+      "properties": {
+        "commits_checked": {
+          "type": "integer"
+        },
+        "signed": {
+          "type": "integer"
+        },
+        "unsigned": {
+          "type": "integer"
+        },
+        "keys_loaded": {
+          "type": "object",
+          "properties": {
+            "gpg": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "ssh": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        },
+        "authors_with_published_keys": {
+          "type": "array"
+        },
+        "github_verified_but_not_locally": {
+          "type": "array"
+        },
+        "locally_verified_but_not_github": {
+          "type": "array"
+        },
+        "signed_by_other_account": {
+          "type": "array"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

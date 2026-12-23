@@ -11,13 +11,14 @@ from repo_risk.checks import (
     PENDING_REVIEW,
     REGISTRY,
     Check,
+    all_tools,
     decision_violations,
     pending_review,
     run_check,
     script_name,
 )
 from repo_risk.core import PLUGIN_ROOT, Run
-from repo_risk.tools import ExternalTool, Mode, Results, RunContext, SelfDefinedTool, ToolGroup
+from repo_risk.tools import ExternalTool, Mode, Results, RunContext, SandboxedTool, SelfDefinedTool, ToolGroup
 from repo_risk.tools.sources import SourceKind
 
 # the only tools allowed to be unpinned, as before they migrated; anything else must be pinned
@@ -52,11 +53,11 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(set(REGISTRY), set(Check))
         for check, tool in REGISTRY.items():
             self.assertEqual(tool.name, check.value)
-            self.assertIsInstance(tool, ExternalTool | SelfDefinedTool | ToolGroup, check)
+            self.assertIsInstance(tool, ExternalTool | SelfDefinedTool | ToolGroup | SandboxedTool, check)
 
     def test_decisions(self):
-        """Every self-defined check names a decision or is pending review, with no stale pending entries."""
-        self.assertEqual(decision_violations(REGISTRY, PENDING_REVIEW), [])
+        """Every self-defined check or deep step names a decision or is pending review, with no stale entries."""
+        self.assertEqual(decision_violations(all_tools(), PENDING_REVIEW), [])
         self.assertEqual(pending_review(), sorted(PENDING_REVIEW))
 
     def test_pending_review_list(self):
@@ -67,7 +68,7 @@ class RegistryTests(unittest.TestCase):
 
     def test_decision_files_exist(self):
         """A decision under docs/ points to an existing file."""
-        for check, tool in REGISTRY.items():
+        for check, tool in all_tools().items():
             if isinstance(tool, SelfDefinedTool) and tool.decision and tool.decision.startswith("docs/"):
                 self.assertTrue((PLUGIN_ROOT / tool.decision.split("#", 1)[0]).is_file(), check)
 

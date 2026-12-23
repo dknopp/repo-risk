@@ -18,11 +18,15 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import common  # noqa: E402
-import deep_summaries  # noqa: E402
-import resolve  # noqa: E402
-import resolve_consumers  # noqa: E402
-import sandbox  # noqa: E402
 import score  # noqa: E402
+
+from repo_risk.deep.resolve import constants as resolve_constants  # noqa: E402
+from repo_risk.deep.resolve import consumers, resolver  # noqa: E402
+from repo_risk.deep.sandbox import egress as egress_module  # noqa: E402
+from repo_risk.deep.sandbox import engine as engine_module  # noqa: E402
+from repo_risk.deep.sandbox import images as images_module  # noqa: E402
+from repo_risk.deep.sandbox import runner as runner_module  # noqa: E402
+from repo_risk.deep.scan import summaries  # noqa: E402
 
 
 def load_proxy(allow):
@@ -50,7 +54,7 @@ class ProxyAllowlistTests(unittest.TestCase):
         self.assertFalse(proxy.allowed("example.com"))
 
 
-class FakeSandbox(sandbox.Sandbox):
+class FakeSandbox(runner_module.Sandbox):
     """A Sandbox with a fixed engine, so no container engine is needed."""
 
     def __init__(self, run):
@@ -77,19 +81,19 @@ class SandboxPathTests(unittest.TestCase):
     def test_refuses_paths_outside_run(self):
         """Host paths outside the run directory are refused."""
         self.sandbox._check_host_path(self.run.src if Path(self.run.src).is_dir() else self.run.data_dir)
-        with self.assertRaises(sandbox.SandboxError):
+        with self.assertRaises(engine_module.SandboxError):
             self.sandbox._check_host_path(Path.home())
-        with self.assertRaises(sandbox.SandboxError):
+        with self.assertRaises(engine_module.SandboxError):
             self.sandbox._check_host_path(Path(self.run.root) / ".." / "elsewhere")
 
     def test_refuses_foreign_volumes(self):
         """Volumes that are not this run's own are refused."""
-        with self.assertRaises(sandbox.SandboxError):
+        with self.assertRaises(engine_module.SandboxError):
             self.sandbox.run_tool("x", "python", ["true"], mounts=[("vol:somebody-elses-volume", "/x", "ro")])
 
     def test_no_hardening_bypass_parameters(self):
         """run_tool offers no parameter that weakens the container hardening."""
-        params = set(inspect.signature(sandbox.Sandbox.run_tool).parameters)
+        params = set(inspect.signature(runner_module.Sandbox.run_tool).parameters)
         for forbidden in ("privileged", "cap_add", "security_opt", "host_network", "extra_args"):
             self.assertNotIn(forbidden, params)
 
@@ -100,16 +104,16 @@ class ResolveHelperTests(unittest.TestCase):
     def test_lock_above(self):
         """A lockfile in a parent directory is found."""
         files = {"package-lock.json", "packages/a/package.json"}
-        self.assertTrue(resolve._has_lock_above(files, "packages/a", resolve.NPM_LOCKS))
-        self.assertFalse(resolve._has_lock_above({"x/package.json"}, "x", resolve.NPM_LOCKS))
+        self.assertTrue(resolver._has_lock_above(files, "packages/a", resolve_constants.NPM_LOCKS))
+        self.assertFalse(resolver._has_lock_above({"x/package.json"}, "x", resolve_constants.NPM_LOCKS))
 
     def test_npm_signature_summary(self):
         """npm audit signatures output is summarised."""
-        summary = resolve_consumers.summarise_npm_signatures(
+        summary = consumers.summarise_npm_signatures(
             {"invalid": [{"name": "a", "version": "1", "code": "EINTEGRITY"}], "missing": []}
         )
         self.assertEqual(summary["invalid_signatures"][0]["name"], "a")
-        self.assertEqual(resolve_consumers.summarise_npm_signatures({"error": {"code": "E"}})["status"], "error")
+        self.assertEqual(consumers.summarise_npm_signatures({"error": {"code": "E"}})["status"], "error")
 
 
 class SummariserTests(unittest.TestCase):
@@ -133,7 +137,7 @@ class SummariserTests(unittest.TestCase):
                 },
             ]
         }
-        out = deep_summaries.summarise_grype(report, {("a", "1.0"): True, ("b", "1.0"): False})
+        out = summaries.summarise_grype(report, {("a", "1.0"): True, ("b", "1.0"): False})
         self.assertEqual(out["match_count"], 2)
         self.assertEqual(out["runtime_match_count"], 1)
         self.assertEqual(out["matches"][0]["package"], "b")
@@ -154,7 +158,7 @@ class SummariserTests(unittest.TestCase):
                 },
             }
         }
-        out = deep_summaries.summarise_malcontent_diff(report)
+        out = summaries.summarise_malcontent_diff(report)
         self.assertEqual(len(out["added"]), 1)
         self.assertEqual(out["modified"], [])
         self.assertEqual(out["new_behaviors"], [{"id": "net/http/post", "risk": "HIGH"}])
@@ -173,7 +177,7 @@ class SummariserTests(unittest.TestCase):
             },
             {"dependency": "z", "version": "2", "result": {"issues": 0, "results": {}}},
         ]
-        out = deep_summaries.summarise_guarddog(report)
+        out = summaries.summarise_guarddog(report)
         self.assertEqual(out["dependencies_checked"], 2)
         self.assertEqual(out["dependencies_with_hits"][0]["rules_hit"], {"typosquatting": "close to y"})
         self.assertEqual(out["rules_that_could_not_run"], {"dns_rule": 1})
@@ -187,7 +191,7 @@ class SummariserTests(unittest.TestCase):
             + "\n"
             + json.dumps({"finding": {"osv": "GO-2", "trace": [{"module": "m"}]}})
         )
-        out = deep_summaries.summarise_govulncheck(stream)
+        out = summaries.summarise_govulncheck(stream)
         self.assertEqual(out["reachable"][0]["id"], "GO-1")
         self.assertEqual(out["imported_or_required_but_not_called"], ["GO-2"])
 
@@ -276,7 +280,7 @@ class WhoisLaneTests(unittest.TestCase):
             lines = Path(proxy.LOG).read_text(encoding="utf-8").splitlines()
             reasons = [json.loads(line)["reason"] for line in lines]
             self.assertEqual(len(reasons), 4)
-            egress = sandbox.read_egress_log(proxy.LOG)
+            egress = egress_module.read_egress_log(proxy.LOG)
             self.assertEqual(len(egress["denied"]), 4)
             self.assertTrue(all(entry["lane"] == "whois" for entry in egress["denied"]))
         finally:
@@ -293,7 +297,7 @@ class WhoisLaneTests(unittest.TestCase):
                 {"action": "allowed", "host": "registry.npmjs.org", "bytes_down": 10},
             )
             path.write_text("".join(json.dumps(entry) + "\n" for entry in entries), encoding="utf-8")
-            egress = sandbox.read_egress_log(path)
+            egress = egress_module.read_egress_log(path)
             self.assertEqual(egress["whois_lane"], {"connections": 2, "hosts": {"whois.iana.org": 2}, "capped": 1})
             self.assertEqual(list(egress["allowed_hosts"]), ["registry.npmjs.org"])
         finally:
@@ -339,23 +343,25 @@ class ImageTagTests(unittest.TestCase):
     def test_build_tag_follows_inputs(self):
         """The image tag changes when the build inputs change."""
         temp_dir = Path(tempfile.mkdtemp())
-        original = sandbox.CONTAINER_DIR
+        original = images_module.CONTAINER_DIR
         try:
             (temp_dir / "Containerfile.x").write_text(
                 "FROM scratch\nCOPY a.lock b.lock /tmp/\nCOPY --from=builder /x /x\n", encoding="utf-8"
             )
             for name in ("a.lock", "b.lock"):
                 (temp_dir / name).write_text(name, encoding="utf-8")
-            sandbox.CONTAINER_DIR = temp_dir
-            first = sandbox.build_inputs_digest("Containerfile.x")
-            self.assertEqual(first, sandbox.build_inputs_digest("Containerfile.x"))
+            images_module.CONTAINER_DIR = temp_dir
+            first = images_module.build_inputs_digest("Containerfile.x")
+            self.assertEqual(first, images_module.build_inputs_digest("Containerfile.x"))
             with (temp_dir / "b.lock").open("a", encoding="utf-8") as handle:
                 handle.write("pysocks==1.7.1\n")
-            self.assertNotEqual(first, sandbox.build_inputs_digest("Containerfile.x"))
+            self.assertNotEqual(first, images_module.build_inputs_digest("Containerfile.x"))
         finally:
-            sandbox.CONTAINER_DIR = original
+            images_module.CONTAINER_DIR = original
             shutil.rmtree(temp_dir, ignore_errors=True)
-        self.assertRegex(sandbox._images()["tools"]["tag"], r"^localhost/repo-risk-tools:[0-9.]+-[0-9a-f]{12}$")
+        self.assertRegex(
+            images_module.load_images()["tools"]["tag"], r"^localhost/repo-risk-tools:[0-9.]+-[0-9a-f]{12}$"
+        )
 
 
 class ConfigTests(unittest.TestCase):

@@ -1,0 +1,9 @@
+{
+  "mode": "deep",
+  "engine": {
+    "ok": false,
+    "engine": null,
+    "error": "podman: not found; docker: not found"
+  },
+  "status": "engine_unavailable"
+}

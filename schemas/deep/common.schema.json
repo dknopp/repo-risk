@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/deep/common.schema.json",
+  "title": "Shared parts of deep mode's records: a sandbox run, its brief and an egress summary",
+  "$defs": {
+    "brief": {
+      "description": "The status fields of one sandbox run; the tool's summary is merged into the same object",
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "../common/status.schema.json"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "output": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "stderr_tail": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "egress": {
+      "description": "What the egress proxy allowed and denied (repo_risk.deep.sandbox.read_egress_log)",
+      "type": "object",
+      "required": [
+        "allowed_hosts",
+        "denied",
+        "errors"
+      ],
+      "properties": {
+        "allowed_hosts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "connections",
+              "bytes_down"
+            ],
+            "properties": {
+              "connections": {
+                "type": "integer"
+              },
+              "bytes_down": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "denied": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "whois_lane": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sandbox_run": {
+      "description": "One container run as the Sandbox logs it",
+      "type": "object",
+      "required": [
+        "tool",
+        "image",
+        "network",
+        "command",
+        "status",
+        "seconds",
+        "output"
+      ],
+      "properties": {
+        "tool": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        },
+        "network": {
+          "enum": [
+            "none",
+            "egress"
+          ]
+        },
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "$ref": "../common/status.schema.json"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "stderr_tail": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "number"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

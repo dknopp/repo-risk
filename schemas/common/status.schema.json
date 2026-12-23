@@ -13,6 +13,7 @@
     "not installed",
     "not_installed",
     "required_missing",
-    "invalid"
+    "invalid",
+    "engine_unavailable"
   ]
 }
