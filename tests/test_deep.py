@@ -7,26 +7,23 @@ import inspect
 import json
 import os
 import shutil
-import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
 
+from repo_risk.core import Run, load_config, write_json
+from repo_risk.deep.resolve import constants as resolve_constants
+from repo_risk.deep.resolve import consumers, resolver
+from repo_risk.deep.sandbox import egress as egress_module
+from repo_risk.deep.sandbox import engine as engine_module
+from repo_risk.deep.sandbox import images as images_module
+from repo_risk.deep.sandbox import runner as runner_module
+from repo_risk.deep.scan import summaries
+from repo_risk.pipeline.score import load_findings
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import common  # noqa: E402
-
-from repo_risk.deep.resolve import constants as resolve_constants  # noqa: E402
-from repo_risk.deep.resolve import consumers, resolver  # noqa: E402
-from repo_risk.deep.sandbox import egress as egress_module  # noqa: E402
-from repo_risk.deep.sandbox import engine as engine_module  # noqa: E402
-from repo_risk.deep.sandbox import images as images_module  # noqa: E402
-from repo_risk.deep.sandbox import runner as runner_module  # noqa: E402
-from repo_risk.deep.scan import summaries  # noqa: E402
-from repo_risk.pipeline.score import load_findings  # noqa: E402
 
 
 def load_proxy(allow):
@@ -71,7 +68,7 @@ class SandboxPathTests(unittest.TestCase):
     def setUp(self):
         """Create a temporary run directory."""
         self.temp_dir = Path(tempfile.mkdtemp())
-        self.run = common.Run.create(self.temp_dir / "run")
+        self.run = Run.create(self.temp_dir / "run")
         self.sandbox = FakeSandbox(self.run)
 
     def tearDown(self):
@@ -203,11 +200,11 @@ class ScoreDeepTests(unittest.TestCase):
         """Deep checkpoints are required in deep mode only."""
         temp_dir = tempfile.mkdtemp()
         try:
-            run = common.Run.create(temp_dir)
-            common.write_json(run.data_path("collect_status.json"), {"mode": {"mode": "lite"}})
+            run = Run.create(temp_dir)
+            write_json(run.data_path("collect_status.json"), {"mode": {"mode": "lite"}})
             _, problems = load_findings(run)
             self.assertFalse(any(problem.startswith(("sbom", "release_diff")) for problem in problems))
-            common.write_json(run.data_path("collect_status.json"), {"mode": {"mode": "deep"}})
+            write_json(run.data_path("collect_status.json"), {"mode": {"mode": "deep"}})
             _, problems = load_findings(run)
             self.assertTrue(any(problem.startswith("sbom") for problem in problems))
         finally:
@@ -372,7 +369,7 @@ class ConfigTests(unittest.TestCase):
         original = os.environ.get("REPO_RISK_MODE")
         os.environ["REPO_RISK_MODE"] = "lite"
         try:
-            self.assertEqual(common.load_config()["mode"], "lite")
+            self.assertEqual(load_config()["mode"], "lite")
         finally:
             if original is None:
                 del os.environ["REPO_RISK_MODE"]

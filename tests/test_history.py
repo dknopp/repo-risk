@@ -12,18 +12,18 @@ from pathlib import Path
 from shutil import which
 from unittest import mock
 
+from history_fixture import build_history_run, history_config, make_urlopen, not_found
+
+from repo_risk.checks import PENDING_REVIEW, REGISTRY, Check, pending_review, run_check
+from repo_risk.core import PLUGIN_ROOT, Run
+from repo_risk.core.validation import validate
+from repo_risk.history import triage
+from repo_risk.history.constants import FS, LOG_FIELDS, SENSITIVE, WEIGHT
+from repo_risk.history.gitlog import parse_commit
+from repo_risk.tools import Mode, SelfDefinedTool
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(HERE))
-from history_fixture import build_history_run, history_config, make_urlopen, not_found  # noqa: E402
-
-from repo_risk.checks import PENDING_REVIEW, REGISTRY, Check, pending_review, run_check  # noqa: E402
-from repo_risk.core import PLUGIN_ROOT, Run  # noqa: E402
-from repo_risk.core.validation import validate  # noqa: E402
-from repo_risk.history import cli, tags, triage  # noqa: E402
-from repo_risk.history.constants import FS, LOG_FIELDS, SENSITIVE, WEIGHT  # noqa: E402
-from repo_risk.history.gitlog import parse_commit  # noqa: E402
-from repo_risk.tools import Mode, SelfDefinedTool  # noqa: E402
 
 SCHEMA = "data/history.schema.json"
 NOW = dt.datetime(2024, 6, 1, tzinfo=dt.UTC)
@@ -296,15 +296,6 @@ class HistoryWrapperTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         for text in ("usage: history.py", "run_dir", "Checkpoint D data (native engine)"):
             self.assertIn(text, completed.stdout)
-
-    def test_re_exports(self):
-        """The former names come from the package, and history_tags.py is gone."""
-        with mock.patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
-            import history  # noqa: PLC0415
-        self.assertIs(history.categorize, triage.categorize)
-        self.assertIs(history.main, cli.main)
-        self.assertIs(history.swh_compare, tags.swh_compare)
-        self.assertFalse((ROOT / "scripts" / "history_tags.py").exists())
 
 
 if __name__ == "__main__":

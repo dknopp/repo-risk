@@ -6,21 +6,17 @@ import json
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-
-
-from repo_risk.checks import Check, run_check  # noqa: E402
-from repo_risk.core import Run, Status  # noqa: E402
-from repo_risk.core.validation import INVALID_SCHEMA, is_invalid_record, validate  # noqa: E402
-from repo_risk.pipeline import report  # noqa: E402
-from repo_risk.pipeline.cli import collect as collect_cli  # noqa: E402
-from repo_risk.pipeline.collect import stage_names  # noqa: E402
-from repo_risk.pipeline.score import score, scoring  # noqa: E402
-from repo_risk.tools import Mode, Results  # noqa: E402
-from repo_risk.tools.results import UNASSESSABLE  # noqa: E402
+from repo_risk.checks import Check, run_check
+from repo_risk.core import Run, Status
+from repo_risk.core.validation import INVALID_SCHEMA, is_invalid_record, validate
+from repo_risk.pipeline import report
+from repo_risk.pipeline.cli import collect as collect_cli
+from repo_risk.pipeline.collect import stage_names
+from repo_risk.pipeline.score import score, scoring
+from repo_risk.tools import Mode, Results
+from repo_risk.tools.results import UNASSESSABLE
 
 TARGET = {"full_name": "o/r", "owner": "o", "repo": "r", "ref": "v1", "ref_type": "latest_release", "sha": "0" * 40}
 FINDING = {

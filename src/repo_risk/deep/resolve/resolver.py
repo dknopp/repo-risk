@@ -20,8 +20,8 @@ from repo_risk.deep.resolve.constants import (
     SKIP,
     TEST_DIR,
 )
-from repo_risk.deep.resolve.inventory import Inventory, OsvScanner, PackageId, Sighting
 from repo_risk.deep.sandbox import Sandbox, SandboxError, detect_engine, read_egress_log
+from repo_risk.supply_chain.dependencies import Inventory, OsvScanner, PackageId, Sighting
 from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 

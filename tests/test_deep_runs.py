@@ -11,7 +11,6 @@ import unittest
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
-from unittest import mock
 
 import deep_fakes
 
@@ -175,16 +174,6 @@ class WrapperTests(unittest.TestCase):
             [sys.executable, "-I", "scripts/sandbox.py"], capture_output=True, cwd=PLUGIN_ROOT, check=False, text=True
         )
         self.assertTrue(completed.stdout.startswith("Container sandbox for deep mode (Podman or Docker)."))
-
-    def test_collect_imports_detect_engine(self):
-        """scripts/collect.py's `from sandbox import detect_engine` still resolves to the package's."""
-        with mock.patch.object(sys, "path", [str(PLUGIN_ROOT / "scripts"), *sys.path]):
-            sys.modules.pop("sandbox", None)
-            import sandbox  # noqa: PLC0415 - the wrapper is imported the way collect.py does
-
-            from repo_risk.deep.sandbox import detect_engine  # noqa: PLC0415
-
-            self.assertIs(sandbox.detect_engine, detect_engine)
 
 
 if __name__ == "__main__":

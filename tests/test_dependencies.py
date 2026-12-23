@@ -7,27 +7,33 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
-SCRIPTS = HERE.parent / "scripts"
-sys.path.insert(0, str(SCRIPTS))
-
-import common  # noqa: E402
-import host_tools  # noqa: E402
-import scanners  # noqa: E402
-from dependencies import READERS, Inventory, PackageId, ProjectFacts, Sighting, read_project_files, reads  # noqa: E402
-from dependencies.collector import collect  # noqa: E402
-from dependencies.model import BuildHook  # noqa: E402
-from dependencies.osv_report import add_report, relative_path  # noqa: E402
-from dependencies.readers import (  # noqa: E402
+from repo_risk.core import Run, Status, load_config
+from repo_risk.resources.context import ValidationContext
+from repo_risk.resources.validators import validate_osv_scanner
+from repo_risk.source import scanners
+from repo_risk.supply_chain.dependencies import (
+    READERS,
+    Inventory,
+    PackageId,
+    ProjectFacts,
+    Sighting,
+    read_project_files,
+    reads,
+)
+from repo_risk.supply_chain.dependencies.collector import collect
+from repo_risk.supply_chain.dependencies.model import BuildHook
+from repo_risk.supply_chain.dependencies.osv_report import add_report, relative_path
+from repo_risk.supply_chain.dependencies.readers import (
     read_build_script,
     read_cargo_toml,
     read_package_json,
     read_pyproject,
     read_setup_py,
 )
+from repo_risk.tools.host_tools import asset
 
-from repo_risk.resources.context import ValidationContext  # noqa: E402
-from repo_risk.resources.validators import validate_osv_scanner  # noqa: E402
+HERE = Path(__file__).resolve().parent
+SCRIPTS = HERE.parent / "scripts"
 
 OSV_REPORT = {
     "results": [
@@ -287,7 +293,7 @@ class CollectorTests(unittest.TestCase):
     def setUp(self):
         """A run directory with a small source tree."""
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.run = common.Run.create(self.temp_dir.name)
+        self.run = Run.create(self.temp_dir.name)
         self.run.src.mkdir(parents=True)
         (self.run.src / "package.json").write_text(json.dumps({"name": "app"}), encoding="utf-8")
 
@@ -297,7 +303,7 @@ class CollectorTests(unittest.TestCase):
 
     def test_document(self):
         """Inventory, lockfiles, own packages and extraction errors all reach the document."""
-        record = {"status": common.Status.OK, "extraction_errors": ["Error during extraction: x"]}
+        record = {"status": Status.OK, "extraction_errors": ["Error during extraction: x"]}
         document = collect(self.run, StubSource(record, OSV_REPORT), READERS)
         self.assertEqual(set(document), self.KEYS)
         self.assertEqual(document["dependency_count"], 4)
@@ -307,9 +313,9 @@ class CollectorTests(unittest.TestCase):
 
     def test_missing_tool_is_not_clean(self):
         """Without osv-scanner the status says so and the inventory is empty, never silently clean."""
-        record = {"status": common.Status.NOT_INSTALLED, "error": "no pinned build"}
+        record = {"status": Status.NOT_INSTALLED, "error": "no pinned build"}
         document = collect(self.run, StubSource(record), READERS)
-        self.assertEqual(document["osv_scanner"]["status"], common.Status.NOT_INSTALLED)
+        self.assertEqual(document["osv_scanner"]["status"], Status.NOT_INSTALLED)
         self.assertEqual(document["dependencies"], [])
         self.assertEqual(set(document), self.KEYS)
 
@@ -320,10 +326,10 @@ class ScannersTests(unittest.TestCase):
     def test_no_host_guarddog(self):
         """The host scanners collector has no GuardDog run."""
         self.assertFalse(hasattr(scanners, "_guarddog"))
-        self.assertNotIn("guarddog", common.load_config()["scanners"])
+        self.assertNotIn("guarddog", load_config()["scanners"])
 
 
-OSV_SCANNER_INSTALLED = host_tools.asset("osv-scanner").is_verified()
+OSV_SCANNER_INSTALLED = asset("osv-scanner").is_verified()
 
 
 @unittest.skipUnless(OSV_SCANNER_INSTALLED, "osv-scanner is not installed (host_tools.py install)")
@@ -333,7 +339,7 @@ class OsvScannerIntegrationTests(unittest.TestCase):
     def test_project_cannot_hide_dependencies(self):
         """A project's osv-scanner.toml and .gitignore can neither drop a package nor hide its lockfile."""
         with tempfile.TemporaryDirectory() as temp_dir:
-            run = common.Run.create(temp_dir)
+            run = Run.create(temp_dir)
             run.src.mkdir(parents=True)
             (run.src / "package-lock.json").write_text(json.dumps(LOCK_WITH_HIDDEN_PACKAGE), encoding="utf-8")
             (run.src / "osv-scanner.toml").write_text(
@@ -355,7 +361,7 @@ class OsvScannerIntegrationTests(unittest.TestCase):
                 rel = report.relative_to(run.root).as_posix()
                 checked = validate_osv_scanner(report, rel, context.caps["osv_raw"], context)
                 self.assertNotEqual(checked.status, "invalid", checked.errors)
-        self.assertEqual(document["osv_scanner"]["status"], common.Status.OK, document["osv_scanner"])
+        self.assertEqual(document["osv_scanner"]["status"], Status.OK, document["osv_scanner"])
         self.assertEqual(document["lockfiles"], ["package-lock.json"])
         self.assertEqual([dep["name"] for dep in document["dependencies"]], ["left-pad"])
         self.assertEqual((document["check"], document["tool"]), ("dependencies", "osv-scanner"))

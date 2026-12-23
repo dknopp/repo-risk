@@ -1,4 +1,4 @@
-"""The licenses check: classification, sources, Tool, schema, registry entry and wrapper."""
+"""The licenses check: classification, sources, Tool, schema, registry entry and entry point."""
 
 from __future__ import annotations
 
@@ -11,19 +11,17 @@ import urllib.request
 from pathlib import Path
 from unittest import mock
 
+from project_fixture import build_project_run, fixture_config, http_error, make_urlopen
+
+from repo_risk.checks import PENDING_REVIEW, REGISTRY, Check, run_check
+from repo_risk.core import Run, all_dependencies
+from repo_risk.core.validation import validate
+from repo_risk.licenses import classify, cli, sources
+from repo_risk.licenses.constants import COMMERCIAL, RANK
+from repo_risk.tools import SELF_DEFINED_TOOL, Mode, SelfDefinedTool
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(ROOT / "scripts"))
-import licenses  # noqa: E402
-from project_fixture import build_project_run, fixture_config, http_error, make_urlopen  # noqa: E402
-
-from repo_risk.checks import PENDING_REVIEW, REGISTRY, Check, run_check  # noqa: E402
-from repo_risk.core import Run, all_dependencies  # noqa: E402
-from repo_risk.core.validation import validate  # noqa: E402
-from repo_risk.licenses import classify, cli, sources  # noqa: E402
-from repo_risk.licenses.constants import COMMERCIAL, RANK  # noqa: E402
-from repo_risk.tools import SELF_DEFINED_TOOL, Mode, SelfDefinedTool  # noqa: E402
 
 SCHEMA = "data/licenses.schema.json"
 
@@ -186,10 +184,6 @@ class LicensesWrapperTests(unittest.TestCase):
         )
         self.assertIn("usage: licenses.py", completed.stdout)
         self.assertIn("Checkpoint B data", completed.stdout)
-
-    def test_reexports(self):
-        """tests/test_core.py uses licenses.classify_expr."""
-        self.assertIs(licenses.classify_expr, classify.classify_expr)
 
 
 if __name__ == "__main__":
