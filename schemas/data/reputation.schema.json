@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/reputation.schema.json",
+  "title": "data/reputation.json: online reports and discussion",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "const": "disabled"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "enabled"
+        ]
+      },
+      "else": {
+        "required": [
+          "search_terms",
+          "hacker_news",
+          "stack_exchange",
+          "github_issues",
+          "brave",
+          "concern_terms",
+          "agent_web_search_recommended",
+          "notes"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "enabled": {
+      "const": false
+    },
+    "search_terms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hacker_news": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "title",
+          "url",
+          "hn_url",
+          "points",
+          "num_comments",
+          "created_at",
+          "excerpt"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/nstr"
+          },
+          "type": {
+            "enum": [
+              "story",
+              "comment"
+            ]
+          },
+          "title": {
+            "$ref": "#/$defs/nstr"
+          },
+          "url": {
+            "$ref": "#/$defs/nstr"
+          },
+          "hn_url": {
+            "type": "string"
+          },
+          "points": {
+            "$ref": "#/$defs/nint"
+          },
+          "num_comments": {
+            "$ref": "#/$defs/nint"
+          },
+          "created_at": {
+            "$ref": "#/$defs/nstr"
+          },
+          "excerpt": {
+            "$ref": "#/$defs/nstr"
+          },
+          "concern_query": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "stack_exchange": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "score",
+          "answers",
+          "created",
+          "tags",
+          "site"
+        ],
+        "properties": {
+          "title": {
+            "$ref": "#/$defs/nstr"
+          },
+          "url": {
+            "$ref": "#/$defs/nstr"
+          },
+          "score": {
+            "$ref": "#/$defs/nint"
+          },
+          "answers": {
+            "$ref": "#/$defs/nint"
+          },
+          "created": {
+            "$ref": "#/$defs/nint"
+          },
+          "tags": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "site": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "github_issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "number",
+          "title",
+          "state",
+          "url",
+          "comments",
+          "created_at",
+          "author",
+          "reactions",
+          "matched"
+        ],
+        "properties": {
+          "number": {
+            "$ref": "#/$defs/nint"
+          },
+          "title": {
+            "$ref": "#/$defs/nstr"
+          },
+          "state": {
+            "$ref": "#/$defs/nstr"
+          },
+          "url": {
+            "$ref": "#/$defs/nstr"
+          },
+          "comments": {
+            "$ref": "#/$defs/nint"
+          },
+          "created_at": {
+            "$ref": "#/$defs/nstr"
+          },
+          "author": {
+            "$ref": "#/$defs/nstr"
+          },
+          "reactions": {
+            "$ref": "#/$defs/nint"
+          },
+          "matched": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "brave": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "snippet",
+          "age",
+          "query"
+        ],
+        "properties": {
+          "title": {
+            "$ref": "#/$defs/nstr"
+          },
+          "url": {
+            "$ref": "#/$defs/nstr"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "age": {
+            "$ref": "#/$defs/nstr"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "concern_terms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "agent_web_search_recommended": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "nstr": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nint": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}
