@@ -56,3 +56,16 @@ Each finding needs evidence pointing at a file under RUN (e.g. `data/resolve.jso
 `data/deep_scan.json`, `resolved/.../package-lock.json`) with a short exact quote.
 Mark R1/R7 `clean` only when the evidence supports it; `unassessable` when deep_scan.json
 or resolve.json is missing or failed.
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/resolve.json`
+- `data/deep_scan.json`
+- `data/intel.json`
+- `data/dependencies.json`
+- `data/scanner_raw/osv-scanner-*.json`
+- `data/deep_raw/*.out`
+- `resolved/**`
+- `deep/sbom/*.cdx.json`

@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
-from repo_risk.tools.base import ExternalTool, Mode, RunContext, SelfDefinedTool, Tool
+from repo_risk.tools.base import ExternalTool, Mode, RunContext, SelfDefinedTool, Tool, ToolGroup
 from repo_risk.tools.results import SELF_DEFINED_TOOL, Finding, Location, Results, Severity
 from repo_risk.tools.sandboxed import SandboxedTool
-from repo_risk.tools.sources import ContainerImage, HostToolsEntry, ToolSource, ToolUnavailableError, UvLockPackage
+from repo_risk.tools.sources import (
+    ContainerImage,
+    HostToolsEntry,
+    ToolSource,
+    ToolUnavailableError,
+    UserInstalled,
+    UvLockPackage,
+)
 from repo_risk.tools.spdx import License
 
 __all__ = [
@@ -23,7 +30,9 @@ __all__ = [
     "SelfDefinedTool",
     "Severity",
     "Tool",
+    "ToolGroup",
     "ToolSource",
     "ToolUnavailableError",
+    "UserInstalled",
     "UvLockPackage",
 ]

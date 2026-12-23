@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/repo_forensics.schema.json",
+  "title": "data/repo_forensics.json: the optional repo-forensics run",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "not_installed",
+              "required_missing",
+              "error"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "detail"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "failed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "command",
+          "install_path",
+          "exit_code",
+          "exit_meaning",
+          "parsed",
+          "raw_output",
+          "text_excerpt",
+          "stderr_tail"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "timeout"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "command",
+          "install_path"
+        ]
+      }
+    }
+  ],
+  "required": [
+    "mode",
+    "license_notice"
+  ],
+  "properties": {
+    "mode": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "string"
+    },
+    "install_path": {
+      "type": "string"
+    },
+    "raw_output": {
+      "type": "string"
+    },
+    "stderr_tail": {
+      "type": "string"
+    },
+    "license_notice": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "exit_meaning": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "text_excerpt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "command": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "parsed": true
+  },
+  "unevaluatedProperties": false
+}

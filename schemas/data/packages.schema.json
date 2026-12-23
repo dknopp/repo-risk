@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/packages.schema.json",
+  "title": "data/packages.json: the project's own published packages and their deps.dev graphs",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "depsdev_project",
+    "scorecard_from_depsdev",
+    "own_packages",
+    "other_packages_claiming_this_repo",
+    "resolved_graph_dependencies",
+    "notes"
+  ],
+  "properties": {
+    "depsdev_project": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "scorecard_from_depsdev": true,
+    "own_packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "system",
+          "ecosystem",
+          "name",
+          "confirmed_by",
+          "confirmed"
+        ],
+        "properties": {
+          "system": {
+            "type": "string"
+          },
+          "ecosystem": {
+            "type": "string"
+          },
+          "name": true,
+          "confirmed_by": {
+            "type": "string"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "name_collision_suspected": {
+            "type": "boolean"
+          },
+          "linked_by_depsdev": {
+            "type": "boolean"
+          },
+          "version_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "dependency_graph_size": {
+            "type": "integer"
+          },
+          "recent_versions": {
+            "type": "array"
+          },
+          "latest": {
+            "type": "object"
+          },
+          "manifest": true,
+          "registry_repository": true,
+          "latest_version": true,
+          "latest_published_at": true
+        },
+        "additionalProperties": false
+      }
+    },
+    "other_packages_claiming_this_repo": {
+      "type": "object",
+      "required": [
+        "count",
+        "examples",
+        "note"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "resolved_graph_dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ecosystem",
+          "name",
+          "version",
+          "relation",
+          "errors",
+          "via"
+        ],
+        "properties": {
+          "ecosystem": true,
+          "name": true,
+          "version": true,
+          "relation": true,
+          "errors": true,
+          "via": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false
+}

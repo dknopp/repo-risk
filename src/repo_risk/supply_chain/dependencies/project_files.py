@@ -6,10 +6,10 @@ import tomllib
 from collections.abc import Mapping
 from pathlib import Path, PurePosixPath
 
-from common import read_text, walk_files
-
-from .model import SKIP_DIRS, ProjectFacts
-from .readers import ProjectFileReader
+from repo_risk.core import read_text, walk_files
+from repo_risk.supply_chain.dependencies.constants import SKIP_DIRS
+from repo_risk.supply_chain.dependencies.model import ProjectFacts
+from repo_risk.supply_chain.dependencies.readers import ProjectFileReader
 
 
 def read_project_files(src: Path, readers: Mapping[str, ProjectFileReader]) -> ProjectFacts:

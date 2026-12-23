@@ -1,4 +1,4 @@
-"""Where an external tool comes from: a uv.lock package, a config/host-tools.json entry or a deep-mode image."""
+"""Where an external tool comes from: a uv.lock package or a config/host-tools.json entry."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ class SourceKind(StrEnum):
 
     UV_LOCK = "uv.lock"
     HOST_TOOLS = "config/host-tools.json"
+    USER_INSTALLED = "user-installed"  # not pinned by repo-risk
     CONTAINER = "container/images.json"
 
 
@@ -114,6 +115,39 @@ class HostToolsEntry(ToolSource):
             return Path(self.ensure(self.tool))
         except (RuntimeError, OSError) as error:
             raise ToolUnavailableError(str(error)) from error
+
+
+@dataclass(frozen=True)
+class UserInstalled(ToolSource):
+    """An optional tool the user installs: found on PATH, not pinned, and unassessable when missing.
+
+    Unpinned only to keep today's behaviour until the user's check review; tests/test_checks.py lists
+    every tool allowed to use this source.
+    """
+
+    program: str
+    commands: tuple[str, ...]  # names looked up on PATH, in order
+
+    @property
+    def name(self) -> str:
+        """The program's name."""
+        return self.program
+
+    @property
+    def kind(self) -> SourceKind:
+        """Installed by the user."""
+        return SourceKind.USER_INSTALLED
+
+    def pinned_version(self) -> str | None:
+        """Always None: repo-risk pins no version."""
+        return None
+
+    def locate(self) -> Path:
+        """The first of the command names found on PATH."""
+        for command in self.commands:
+            if found := shutil.which(command):
+                return Path(found)
+        raise ToolUnavailableError(f"{self.program} is not installed (looked for {', '.join(self.commands)} on PATH)")
 
 
 @dataclass(frozen=True)

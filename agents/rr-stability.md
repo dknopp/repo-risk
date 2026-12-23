@@ -42,3 +42,16 @@ missing, mark R4 `unassessable`.
 - `tools.scc`: languages, lines of code and complexity. Use it to put maintainer count and
   activity in proportion (a 200k-line project with one active maintainer is a larger
   bus-factor risk than a 300-line one).
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/health.json`
+- `data/repo.json`
+- `data/workflows.json`
+- `data/intel.json`
+- `data/deep_scan.json`
+- `data/scanner_raw/zizmor.json`
+- `data/deep_raw/*.out`
+- `src/**`

@@ -88,7 +88,10 @@ $PY "$SCRIPTS/validate.py" "<RUN>" --stage <mode>
 `<mode>` is collect's `mode` (`lite` or `deep`). It checks the config files and every `data/*.json` against
 `${CLAUDE_PLUGIN_ROOT}/schemas/`. A data file that fails is replaced by an `invalid` record (original kept in
 `data/invalid/`), so its areas are reported unassessable: mention any listed under `unassessable` in one line.
-If it exits non-zero or prints `"stop": true`, stop and tell the user its `problems`.
+If it exits non-zero or prints `"stop": true`, stop and tell the user its `problems`. Its `resources` summary covers
+third-party and generated files (details in `data/resource_validation.json`, which the checkpoints read); these never
+stop the run. If `invalid_resources` or `unavailable_resources` is non-empty, tell the user in one line which resource
+keys were affected; do not open those files yourself.
 
 ## Step 3: run the checkpoints in parallel
 
@@ -132,16 +135,17 @@ First check the saved checkpoint output:
 ```
 $PY "$SCRIPTS/validate.py" "<RUN>" --stage score
 ```
-If it exits non-zero or prints `"stop": true`, stop and tell the user its `problems`. Re-run each checkpoint listed
-under `invalid_checkpoints` once (Step 3-4 for it alone), adding to its prompt: "Your previous output did not match
-the output contract at: <its listed entries>." Then score:
+If it exits non-zero or prints `"stop": true`, stop and tell the user its `problems`. Handle its `resources` summary
+as in Step 2. Re-run each checkpoint listed under `invalid_checkpoints` once (Step 3-4 for it alone), adding to its
+prompt: "Your previous output did not match the output contract at: <its listed entries>." After any re-run, run the
+`--stage score` command again so the resource report describes the new files. Then score:
 
 ```
 $PY "$SCRIPTS/score.py" "<RUN>"
 ```
 This verifies every citation, applies hard gates, and writes `data/scored.json`.
 If `checkpoint_problems` lists a checkpoint whose JSON did not validate, you may re-run
-that checkpoint once (if validation did not already re-run it) and score again.
+that checkpoint once (if validation did not already re-run it), then validate and score again.
 
 ## Step 6: summary
 

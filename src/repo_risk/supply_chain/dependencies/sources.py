@@ -15,32 +15,65 @@ from __future__ import annotations
 import json
 import subprocess
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any, Protocol
 
-import host_tools
-from common import Run, Status, load_config
+from repo_risk.core import Run, Status, load_config
+from repo_risk.supply_chain.dependencies.constants import (
+    DEFAULT_TIMEOUT,
+    EXTRACTION_ERROR,
+    MAX_RAW,
+    OSV_ARGS,
+    OSV_OK_EXIT_CODES,
+    OSV_SCANNER,
+    SKIP_DIRS,
+    STDERR_TAIL,
+    TREE_LABEL,
+)
+from repo_risk.supply_chain.dependencies.model import Inventory
+from repo_risk.supply_chain.dependencies.osv_report import add_report
+from repo_risk.tools import host_tools
 
-from .model import SKIP_DIRS, Inventory
-from .osv_report import add_report
 
-OSV_SCANNER = "osv-scanner"
-OSV_ARGS = [
-    "scan",
-    "source",
-    "--no-ignore",
-    "--all-packages",
-    "--allow-no-lockfiles",
-    "--no-call-analysis=all",
-    "--format",
-    "json",
-    "--verbosity",
-    "error",
-]
-# 0: no vulnerabilities, 1: vulnerabilities found (or some files failed extraction); anything else is a failure
-OSV_OK_EXIT_CODES = (0, 1)
-EXTRACTION_ERROR = "Error during extraction"
-DEFAULT_TIMEOUT = 1200
-MAX_RAW = 64 << 20
+def empty_config(run: Run) -> Path:
+    """An empty osv-scanner config of ours, so the project's own cannot ignore or hide packages."""
+    config_file = run.tmp_dir / "osv-scanner-empty.toml"
+    config_file.write_text("", encoding="utf-8")
+    return config_file
+
+
+def tree_targets(run: Run) -> list[str]:
+    """Arguments that scan the whole source tree, skipping vendored and installed trees."""
+    excludes = [arg for name in SKIP_DIRS for arg in ("--x-exclude", name)]
+    return ["--recursive", *excludes, str(run.src)]
+
+
+def osv_command(executable: Path, config_file: Path, targets: list[str]) -> list[str]:
+    """The osv-scanner argument list: the only place it is invoked from is built here."""
+    return [str(executable), *OSV_ARGS, "--config", str(config_file), *targets]
+
+
+def osv_record(run: Run, completed: subprocess.CompletedProcess[bytes], label: str) -> dict[str, Any]:
+    """The run record, with the parsed report under "report" when the run succeeded."""
+    stdout_text = completed.stdout.decode("utf-8", "replace")
+    raw_dir = run.data_dir / "scanner_raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    raw_output = raw_dir / f"{label}.json"
+    raw_output.write_text(stdout_text[:MAX_RAW], encoding="utf-8")
+    stderr_lines = completed.stderr.decode("utf-8", "replace").splitlines()
+    record = {
+        "version": host_tools.asset(OSV_SCANNER).version,
+        "exit_code": completed.returncode,
+        "raw_output": raw_output.relative_to(run.root).as_posix(),
+        "extraction_errors": [line[:400] for line in stderr_lines if line.startswith(EXTRACTION_ERROR)][:200],
+    }
+    try:
+        report = json.loads(stdout_text)
+    except ValueError:
+        report = None
+    if not isinstance(report, dict) or completed.returncode not in OSV_OK_EXIT_CODES:
+        return {**record, "status": Status.FAILED, "stderr_tail": "\n".join(stderr_lines)[-STDERR_TAIL:]}
+    return {**record, "status": Status.OK, "report": report}
 
 
 class InventorySource(Protocol):
@@ -67,8 +100,7 @@ class OsvScanner:
 
     def scan_tree(self, inventory: Inventory) -> tuple[dict[str, Any], list[str]]:
         """osv-scanner over the whole source tree, skipping vendored and installed trees."""
-        excludes = [arg for name in SKIP_DIRS for arg in ("--x-exclude", name)]
-        record = self._run(["--recursive", *excludes, str(self.run.src)], "osv-scanner-source")
+        record = self._run(tree_targets(self.run), TREE_LABEL)
         report = record.pop("report", None)
         lockfiles = add_report(inventory, report, self.run.src) if report else []
         return record, lockfiles
@@ -90,9 +122,7 @@ class OsvScanner:
             executable = host_tools.ensure(OSV_SCANNER)
         except host_tools.ToolError as error:
             return {"status": Status.NOT_INSTALLED, "error": str(error)}
-        empty_config = self.run.tmp_dir / "osv-scanner-empty.toml"
-        empty_config.write_text("", encoding="utf-8")
-        command = [str(executable), *OSV_ARGS, "--config", str(empty_config), *targets]
+        command = osv_command(executable, empty_config(self.run), targets)
         timeout = int(load_config().get("osv_scanner_timeout_seconds", DEFAULT_TIMEOUT))
         try:
             completed = subprocess.run(command, capture_output=True, timeout=timeout, cwd=self.run.tmp_dir, check=False)
@@ -100,26 +130,4 @@ class OsvScanner:
             return {"status": Status.TIMEOUT}
         except OSError as error:
             return {"status": Status.ERROR, "error": str(error)}
-        return self._record(completed, label)
-
-    def _record(self, completed: subprocess.CompletedProcess, label: str) -> dict[str, Any]:
-        """The run record, with the parsed report under "report" when the run succeeded."""
-        stdout_text = completed.stdout.decode("utf-8", "replace")
-        raw_dir = self.run.data_dir / "scanner_raw"
-        raw_dir.mkdir(parents=True, exist_ok=True)
-        raw_output = raw_dir / f"{label}.json"
-        raw_output.write_text(stdout_text[:MAX_RAW], encoding="utf-8")
-        stderr_lines = completed.stderr.decode("utf-8", "replace").splitlines()
-        record = {
-            "version": host_tools.asset(OSV_SCANNER).version,
-            "exit_code": completed.returncode,
-            "raw_output": raw_output.relative_to(self.run.root).as_posix(),
-            "extraction_errors": [line[:400] for line in stderr_lines if line.startswith(EXTRACTION_ERROR)][:200],
-        }
-        try:
-            report = json.loads(stdout_text)
-        except ValueError:
-            report = None
-        if not isinstance(report, dict) or completed.returncode not in OSV_OK_EXIT_CODES:
-            return {**record, "status": Status.FAILED, "stderr_tail": "\n".join(stderr_lines)[-1500:]}
-        return {**record, "status": Status.OK, "report": report}
+        return osv_record(self.run, completed, label)

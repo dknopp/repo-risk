@@ -21,6 +21,9 @@ import licenses  # noqa: E402
 import score  # noqa: E402
 import workflows  # noqa: E402
 
+from repo_risk.resources.context import ValidationContext  # noqa: E402
+from repo_risk.resources.validators import validate_tool_json  # noqa: E402
+
 
 def make_tar(path, members):
     """Write a .tar.gz at path from (name, "file" | "symlink", payload) members."""
@@ -160,6 +163,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(report["tool"], "zizmor")
         self.assertTrue(report["tool_version"].startswith("zizmor"), report["tool_version"])
         self.assertIn("data/scanner_raw/zizmor.json", report["artifacts"])
+        context = ValidationContext.build(self.run.root, "lite", config={"history": {"max_diff_kb": 1}})
+        raw = self.run.data_dir / "scanner_raw" / "zizmor.json"
+        checked = validate_tool_json(raw, "data/scanner_raw/zizmor.json", context.caps["zizmor_raw"], context)
+        self.assertNotEqual(checked.status, "invalid", checked.errors)
         self.assertTrue(report["normalized_findings"])
 
     def test_missing_zizmor_is_not_clean(self):
