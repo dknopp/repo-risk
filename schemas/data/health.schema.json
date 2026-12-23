@@ -1,0 +1,457 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/health.schema.json",
+  "title": "data/health.json: project stability and governance",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "repo",
+    "days_since_last_push",
+    "repo_age_days",
+    "releases",
+    "scorecard",
+    "community_profile",
+    "contributors_all_time_top",
+    "contributors_sampled",
+    "activity",
+    "issues",
+    "end_of_life"
+  ],
+  "properties": {
+    "repo": {
+      "type": "object",
+      "required": [
+        "created_at",
+        "pushed_at",
+        "archived",
+        "disabled",
+        "fork",
+        "stargazers_count",
+        "forks_count",
+        "open_issues_count",
+        "subscribers_count",
+        "license",
+        "owner",
+        "parent",
+        "topics"
+      ],
+      "properties": {
+        "created_at": {
+          "$ref": "#/$defs/nstr"
+        },
+        "pushed_at": {
+          "$ref": "#/$defs/nstr"
+        },
+        "archived": {
+          "$ref": "#/$defs/nbool"
+        },
+        "disabled": {
+          "$ref": "#/$defs/nbool"
+        },
+        "fork": {
+          "$ref": "#/$defs/nbool"
+        },
+        "stargazers_count": {
+          "$ref": "#/$defs/nint"
+        },
+        "forks_count": {
+          "$ref": "#/$defs/nint"
+        },
+        "open_issues_count": {
+          "$ref": "#/$defs/nint"
+        },
+        "subscribers_count": {
+          "$ref": "#/$defs/nint"
+        },
+        "license": {
+          "$ref": "#/$defs/nstr"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "required": [
+                "login",
+                "type"
+              ],
+              "properties": {
+                "login": {
+                  "$ref": "#/$defs/nstr"
+                },
+                "type": {
+                  "$ref": "#/$defs/nstr"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "parent": {
+          "$ref": "#/$defs/nstr"
+        },
+        "topics": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "days_since_last_push": {
+      "$ref": "#/$defs/nint"
+    },
+    "repo_age_days": {
+      "$ref": "#/$defs/nint"
+    },
+    "releases": {
+      "type": "object",
+      "required": [
+        "count_sampled",
+        "latest",
+        "days_since_latest",
+        "median_days_between"
+      ],
+      "properties": {
+        "count_sampled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latest": {
+          "$ref": "#/$defs/nstr"
+        },
+        "days_since_latest": {
+          "$ref": "#/$defs/nint"
+        },
+        "median_days_between": {
+          "$ref": "#/$defs/nnum"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scorecard": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "source",
+            "date",
+            "score",
+            "checks"
+          ],
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "date": {
+              "$ref": "#/$defs/nstr"
+            },
+            "score": {
+              "$ref": "#/$defs/nnum"
+            },
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "score",
+                  "reason"
+                ],
+                "properties": {
+                  "name": {
+                    "$ref": "#/$defs/nstr"
+                  },
+                  "score": {
+                    "$ref": "#/$defs/nnum"
+                  },
+                  "reason": {
+                    "$ref": "#/$defs/nstr"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "community_profile": {
+      "type": "object",
+      "required": [
+        "health_percentage",
+        "has_code_of_conduct",
+        "has_contributing",
+        "has_security_policy",
+        "has_funding_file"
+      ],
+      "properties": {
+        "health_percentage": {
+          "$ref": "#/$defs/nnum"
+        },
+        "has_code_of_conduct": {
+          "type": "boolean"
+        },
+        "has_contributing": {
+          "type": "boolean"
+        },
+        "has_security_policy": {
+          "type": "boolean"
+        },
+        "has_funding_file": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "contributors_all_time_top": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "login",
+          "contributions",
+          "type"
+        ],
+        "properties": {
+          "login": {
+            "$ref": "#/$defs/nstr"
+          },
+          "contributions": {
+            "$ref": "#/$defs/nint"
+          },
+          "type": {
+            "$ref": "#/$defs/nstr"
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 30
+    },
+    "contributors_sampled": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "activity": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "commits_by_month_36m",
+            "commits_last_12m",
+            "commits_prev_12m",
+            "active_authors_last_12m",
+            "active_authors_last_6m",
+            "bus_factor_12m",
+            "bus_factor_24m",
+            "top_authors_12m",
+            "xz_precondition"
+          ],
+          "properties": {
+            "commits_by_month_36m": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[0-9]{4}-[0-9]{2}$"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "commits_last_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "commits_prev_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "active_authors_last_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "active_authors_last_6m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bus_factor_12m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bus_factor_24m": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "top_authors_12m": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email_domain",
+                  "commits"
+                ],
+                "properties": {
+                  "name": {
+                    "$ref": "#/$defs/nstr"
+                  },
+                  "email_domain": {
+                    "type": "string"
+                  },
+                  "commits": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 10
+            },
+            "xz_precondition": {
+              "type": "object",
+              "required": [
+                "triggered",
+                "components"
+              ],
+              "properties": {
+                "triggered": {
+                  "type": "boolean"
+                },
+                "components": {
+                  "type": "object",
+                  "properties": {
+                    "top_maintainer": {
+                      "$ref": "#/$defs/nstr"
+                    },
+                    "top_share_24m": {
+                      "type": "number"
+                    },
+                    "top_maintainer_activity_declined": {
+                      "type": "boolean"
+                    },
+                    "fast_rising_newcomers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "email_domain",
+                          "share_last_6m",
+                          "first_commit"
+                        ],
+                        "properties": {
+                          "name": {
+                            "$ref": "#/$defs/nstr"
+                          },
+                          "email_domain": {
+                            "type": "string"
+                          },
+                          "share_last_6m": {
+                            "type": "number"
+                          },
+                          "first_commit": {
+                            "$ref": "#/$defs/nstr"
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "issues": {
+      "type": "object",
+      "required": [
+        "recent_closed_issues",
+        "recent_closed_prs",
+        "open_issues_sampled",
+        "open_issues_no_reply_over_30d",
+        "median_days_to_close_recent_issues"
+      ],
+      "properties": {
+        "recent_closed_issues": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recent_closed_prs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_issues_sampled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "open_issues_no_reply_over_30d": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median_days_to_close_recent_issues": {
+          "$ref": "#/$defs/nnum"
+        }
+      },
+      "additionalProperties": false
+    },
+    "end_of_life": {
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "nstr": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nint": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "nnum": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "nbool": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  }
+}
