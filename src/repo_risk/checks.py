@@ -8,6 +8,7 @@ from typing import Any
 
 from repo_risk.core import Run, load_config
 from repo_risk.source.inventory import InventoryTool
+from repo_risk.source.scanners import ScannersTool
 from repo_risk.source.workflows import WorkflowsTool
 from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 
@@ -22,11 +23,13 @@ class Check(StrEnum):
 
     WORKFLOWS = "workflows"
     INVENTORY = "inventory"
+    SCANNERS = "scanners"
 
 
 REGISTRY: dict[Check, Tool] = {
     Check.WORKFLOWS: WorkflowsTool(),
     Check.INVENTORY: InventoryTool(),
+    Check.SCANNERS: ScannersTool(),
 }
 
 # checks whose scripts/<name>.py differs from the data file name

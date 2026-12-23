@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/scanners.schema.json",
+  "title": "data/scanners.json: the optional host scanners",
+  "type": "object",
+  "$defs": {
+    "missing": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "not installed"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "command": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "$ref": "../common/status.schema.json"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "raw_output": {
+          "type": "string"
+        },
+        "stderr_tail": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "parsed": true
+      },
+      "required": [
+        "command",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "malcontent": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/missing"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "results": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "$ref": "#/$defs/record"
+                },
+                "artifacts": {
+                  "$ref": "#/$defs/record"
+                }
+              },
+              "required": [
+                "source"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "version",
+            "results"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "secrets": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/missing"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string"
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "result": {
+              "$ref": "#/$defs/record"
+            }
+          },
+          "required": [
+            "tool",
+            "version",
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "tools",
+    "installed",
+    "missing"
+  ],
+  "properties": {
+    "tools": {
+      "type": "object",
+      "properties": {
+        "malcontent": {
+          "$ref": "#/$defs/malcontent"
+        },
+        "secrets": {
+          "$ref": "#/$defs/secrets"
+        }
+      },
+      "required": [
+        "malcontent"
+      ],
+      "additionalProperties": false
+    },
+    "installed": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "malcontent",
+          "secrets"
+        ]
+      }
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "malcontent",
+          "secrets"
+        ]
+      }
+    }
+  },
+  "unevaluatedProperties": false
+}
