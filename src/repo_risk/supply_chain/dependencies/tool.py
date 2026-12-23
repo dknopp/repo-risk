@@ -11,7 +11,16 @@ from repo_risk.core import Status
 from repo_risk.supply_chain.dependencies.collector import document_from_report
 from repo_risk.supply_chain.dependencies.constants import DEFAULT_TIMEOUT, OSV_SCANNER, TREE_LABEL
 from repo_risk.supply_chain.dependencies.sources import empty_config, osv_command, osv_record, tree_targets
-from repo_risk.tools import ExternalTool, HostToolsEntry, License, Results, RunContext, host_tools
+from repo_risk.tools import (
+    CollectorSpec,
+    CollectStage,
+    ExternalTool,
+    HostToolsEntry,
+    License,
+    Results,
+    RunContext,
+    host_tools,
+)
 
 
 def ensure_host_tool(name: str) -> Path:
@@ -41,6 +50,8 @@ class DependenciesTool(ExternalTool):
     "repo-risk dependencies package design", which also cover the hand-written own-package and hook
     readers. osv-scanner inherits the whole environment.
     """
+
+    collector = CollectorSpec(CollectStage.SOURCE)
 
     def __init__(self) -> None:
         super().__init__(

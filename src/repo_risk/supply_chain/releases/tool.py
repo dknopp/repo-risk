@@ -8,7 +8,7 @@ from repo_risk.supply_chain.releases.constants import MAX_PACKAGES, NOTES
 from repo_risk.supply_chain.releases.crates import analyze_crate
 from repo_risk.supply_chain.releases.npm import analyze_npm
 from repo_risk.supply_chain.releases.pypi import analyze_pypi
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 ANALYSERS = {"npm": analyze_npm, "PyPI": analyze_pypi, "crates.io": analyze_crate}
 
@@ -20,6 +20,8 @@ class ReleasesTool(SelfDefinedTool):
     decision note registers it yet. The status is ok whenever the check completes, even if every lookup
     failed: failed lookups are only listed in `errors`. When it should be unassessable is for that review.
     """
+
+    collector = CollectorSpec(CollectStage.INTEL)
 
     def __init__(self) -> None:
         super().__init__(

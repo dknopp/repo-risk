@@ -5,7 +5,7 @@ from __future__ import annotations
 from repo_risk.core import Status, log
 from repo_risk.source.inventory.constants import NO_SOURCE_TREE
 from repo_risk.source.inventory.scan import scan_tree
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 class InventoryTool(SelfDefinedTool):
@@ -14,6 +14,8 @@ class InventoryTool(SelfDefinedTool):
     Pending review: docs/checks-review.md Decisions proposes replacing the regex families and magic-byte
     detection with YARA-X (rule coverage to verify first); no decision note registers this hand-written check.
     """
+
+    collector = CollectorSpec(CollectStage.SOURCE)
 
     def __init__(self) -> None:
         super().__init__(

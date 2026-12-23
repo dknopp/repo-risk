@@ -11,7 +11,7 @@ from repo_risk.supply_chain.intel.ghsa import (
 )
 from repo_risk.supply_chain.intel.osv import dependency_hits, osv_ids, own_package_hits, vulnerability_details
 from repo_risk.supply_chain.intel.signals import classify_malware, mark_exploitation, socket_alerts
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 class IntelTool(SelfDefinedTool):
@@ -21,6 +21,8 @@ class IntelTool(SelfDefinedTool):
     yet. The status is ok whenever the check completes, even if every lookup (OSV included) failed: failed
     lookups are only listed in `errors`. When it should be unassessable is for that review.
     """
+
+    collector = CollectorSpec(CollectStage.INTEL)
 
     def __init__(self) -> None:
         super().__init__(

@@ -13,7 +13,7 @@ from repo_risk.licenses.constants import (
     RANK,
 )
 from repo_risk.licenses.sources import depsdev_licenses, license_files, manifest_licenses
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 class LicensesTool(SelfDefinedTool):
@@ -22,6 +22,8 @@ class LicensesTool(SelfDefinedTool):
     docs/checks-review.md "Decisions" lists "licenses" as "Proposed": replace it with osv-scanner --licenses and
     ScanCode LicenseDB. That is not decided; replacing it is the user's check review.
     """
+
+    collector = CollectorSpec(CollectStage.INTEL)
 
     def __init__(self) -> None:
         super().__init__(

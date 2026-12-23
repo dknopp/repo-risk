@@ -7,7 +7,7 @@ import os
 from repo_risk.core import Status, safe_call
 from repo_risk.project.reputation.constants import CONCERN_TERMS, NOTES, STACKEXCHANGE_SITES
 from repo_risk.project.reputation.search import brave_hits, hacker_news_hits, issue_search, stackexchange
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 class ReputationTool(SelfDefinedTool):
@@ -16,6 +16,8 @@ class ReputationTool(SelfDefinedTool):
     docs/checks-review.md "Decisions" lists "packages, reputation, contributors" as "Proposed keep", which is
     not a decision.
     """
+
+    collector = CollectorSpec(CollectStage.INTEL)
 
     def __init__(self) -> None:
         super().__init__(
