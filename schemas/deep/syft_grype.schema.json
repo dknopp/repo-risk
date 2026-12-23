@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/deep/syft_grype.schema.json",
+  "title": "deep_scan step syft_grype: Syft SBOMs per target, and Grype over each SBOM (keys under deep_scan.json tools)",
+  "type": "object",
+  "properties": {
+    "syft": {
+      "type": "object",
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/brief"
+          }
+        ],
+        "properties": {
+          "sbom_cyclonedx": {
+            "type": "string"
+          },
+          "packages": {
+            "type": "integer"
+          },
+          "by_type": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "grype": {
+      "type": "object",
+      "properties": {
+        "db_update": {
+          "allOf": [
+            {
+              "$ref": "common.schema.json#/$defs/brief"
+            }
+          ],
+          "properties": {
+            "egress": {
+              "$ref": "common.schema.json#/$defs/egress"
+            }
+          }
+        }
+      },
+      "additionalProperties": {
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/brief"
+          }
+        ],
+        "properties": {
+          "match_count": {
+            "type": "integer"
+          },
+          "matches": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  }
+}

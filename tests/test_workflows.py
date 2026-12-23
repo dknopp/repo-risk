@@ -4,18 +4,14 @@ from __future__ import annotations
 
 import json
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from repo_risk.core import PLUGIN_ROOT, Run, Status
+from repo_risk.core import Run, Status
+from repo_risk.deep.scan import code as deep_code
 from repo_risk.source.workflows import WorkflowsTool, zizmor_report
 from repo_risk.tools import Location, Results, RunContext, Severity
-
-sys.path.insert(0, str(PLUGIN_ROOT / "scripts"))
-
-import deep_summaries  # noqa: E402
 
 
 def zizmor_finding(ident: str, severity: str, path: Path, row: int) -> dict:
@@ -106,9 +102,8 @@ class ZizmorParseTests(unittest.TestCase):
         self.assertEqual(results.errors, ["zizmor output is not JSON"])
 
     def test_deep_mode_shares_the_summary(self):
-        """deep_summaries re-exports the one zizmor summariser."""
-        self.assertIs(deep_summaries.summarise_zizmor, zizmor_report.summarise_zizmor)
-        self.assertIs(deep_summaries.ZIZMOR_SEVERITY_ORDER, zizmor_report.ZIZMOR_SEVERITY_ORDER)
+        """Deep mode's ci step uses the one zizmor summariser."""
+        self.assertIs(deep_code.summarise_zizmor, zizmor_report.summarise_zizmor)
 
     def test_metadata(self):
         """workflows is a lite, MIT-licensed check that runs zizmor."""

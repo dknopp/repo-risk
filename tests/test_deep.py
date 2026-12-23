@@ -18,7 +18,6 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import common  # noqa: E402
-import deep_summaries  # noqa: E402
 import resolve  # noqa: E402
 import resolve_consumers  # noqa: E402
 import score  # noqa: E402
@@ -27,6 +26,7 @@ from repo_risk.deep.sandbox import egress as egress_module  # noqa: E402
 from repo_risk.deep.sandbox import engine as engine_module  # noqa: E402
 from repo_risk.deep.sandbox import images as images_module  # noqa: E402
 from repo_risk.deep.sandbox import runner as runner_module  # noqa: E402
+from repo_risk.deep.scan import summaries  # noqa: E402
 
 
 def load_proxy(allow):
@@ -137,7 +137,7 @@ class SummariserTests(unittest.TestCase):
                 },
             ]
         }
-        out = deep_summaries.summarise_grype(report, {("a", "1.0"): True, ("b", "1.0"): False})
+        out = summaries.summarise_grype(report, {("a", "1.0"): True, ("b", "1.0"): False})
         self.assertEqual(out["match_count"], 2)
         self.assertEqual(out["runtime_match_count"], 1)
         self.assertEqual(out["matches"][0]["package"], "b")
@@ -158,7 +158,7 @@ class SummariserTests(unittest.TestCase):
                 },
             }
         }
-        out = deep_summaries.summarise_malcontent_diff(report)
+        out = summaries.summarise_malcontent_diff(report)
         self.assertEqual(len(out["added"]), 1)
         self.assertEqual(out["modified"], [])
         self.assertEqual(out["new_behaviors"], [{"id": "net/http/post", "risk": "HIGH"}])
@@ -177,7 +177,7 @@ class SummariserTests(unittest.TestCase):
             },
             {"dependency": "z", "version": "2", "result": {"issues": 0, "results": {}}},
         ]
-        out = deep_summaries.summarise_guarddog(report)
+        out = summaries.summarise_guarddog(report)
         self.assertEqual(out["dependencies_checked"], 2)
         self.assertEqual(out["dependencies_with_hits"][0]["rules_hit"], {"typosquatting": "close to y"})
         self.assertEqual(out["rules_that_could_not_run"], {"dns_rule": 1})
@@ -191,7 +191,7 @@ class SummariserTests(unittest.TestCase):
             + "\n"
             + json.dumps({"finding": {"osv": "GO-2", "trace": [{"module": "m"}]}})
         )
-        out = deep_summaries.summarise_govulncheck(stream)
+        out = summaries.summarise_govulncheck(stream)
         self.assertEqual(out["reachable"][0]["id"], "GO-1")
         self.assertEqual(out["imported_or_required_but_not_called"], ["GO-2"])
 

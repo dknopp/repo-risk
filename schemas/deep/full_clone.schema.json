@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/deep/full_clone.schema.json",
+  "title": "deep_scan step full_clone: The full clone: its run, size and egress (keys under deep_scan.json tools)",
+  "type": "object",
+  "properties": {
+    "full_clone": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/brief"
+        }
+      ],
+      "properties": {
+        "bytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "commits": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "storage": {
+          "type": "string"
+        },
+        "egress": {
+          "$ref": "common.schema.json#/$defs/egress"
+        }
+      }
+    }
+  }
+}

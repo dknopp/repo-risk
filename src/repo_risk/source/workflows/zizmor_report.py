@@ -1,6 +1,6 @@
 """zizmor's JSON report: the compact summary agents read, and normalised findings.
 
-Pure functions over parsed output; nothing here runs zizmor. Deep mode (scripts/deep_summaries.py) uses the
+Pure functions over parsed output; nothing here runs zizmor. Deep mode (repo_risk.deep.scan.code) uses the
 same summary.
 """
 

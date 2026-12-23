@@ -11,16 +11,8 @@ from collections import Counter
 from collections.abc import Iterator
 from typing import Any
 
-from common import Status
-
-from repo_risk.source.workflows.zizmor_report import ZIZMOR_SEVERITY_ORDER, summarise_zizmor  # noqa: F401 - re-exported for deep_code
-
-# malcontent risk scores: 2 = medium, 3 = high or critical
-MEDIUM_RISK_SCORE = 2
-HIGH_RISK_SCORE = 3
-GRYPE_SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Negligible": 4, "Unknown": 5}
-LEAK_FIELDS = ("RuleID", "File", "StartLine", "Commit", "Date", "Author", "Description", "Entropy")
-
+from repo_risk.core import Status
+from repo_risk.deep.scan.constants import GRYPE_SEVERITY_ORDER, HIGH_RISK_SCORE, LEAK_FIELDS, MEDIUM_RISK_SCORE
 
 # -------------------------------------------------------------------- JSON helpers
 
