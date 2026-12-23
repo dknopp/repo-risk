@@ -8,6 +8,9 @@ from typing import Any
 
 from repo_risk.core import Run, load_config
 from repo_risk.history.tool import HistoryTool
+from repo_risk.source.forensics import RepoForensicsTool
+from repo_risk.source.inventory import InventoryTool
+from repo_risk.source.scanners import ScannersTool
 from repo_risk.source.workflows import WorkflowsTool
 from repo_risk.supply_chain.dependencies import DependenciesTool
 from repo_risk.supply_chain.intel import IntelTool
@@ -19,7 +22,8 @@ from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 class Check(StrEnum):
     """Every check migrated to the Tool interface, by name.
 
-    A value is the name of the check's data/<value>.json and of its scripts/<value>.py entry point.
+    A value is the name of the check's data/<value>.json and, unless SCRIPT_NAMES says otherwise, of its
+    scripts/<value>.py entry point.
     Checks are added here as they migrate (#5 to #9); until then scripts/collect.py still runs them.
     """
 
@@ -29,6 +33,9 @@ class Check(StrEnum):
     PACKAGES = "packages"
     INTEL = "intel"
     RELEASES = "releases"
+    INVENTORY = "inventory"
+    SCANNERS = "scanners"
+    REPO_FORENSICS = "repo_forensics"
 
 
 REGISTRY: dict[Check, Tool] = {
@@ -38,13 +45,27 @@ REGISTRY: dict[Check, Tool] = {
     Check.PACKAGES: PackagesTool(),
     Check.INTEL: IntelTool(),
     Check.RELEASES: ReleasesTool(),
+    Check.INVENTORY: InventoryTool(),
+    Check.SCANNERS: ScannersTool(),
+    Check.REPO_FORENSICS: RepoForensicsTool(),
 }
+
+# checks whose scripts/<name>.py differs from the data file name
+SCRIPT_NAMES: dict[Check, str] = {Check.REPO_FORENSICS: "forensics_adapter"}
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
 # history: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
 # packages, intel and releases also finish ok when every lookup failed (see their `errors`): the review should
 # decide when they are unassessable
-PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.PACKAGES, Check.INTEL, Check.RELEASES})
+# inventory: "Proposed: replace with YARA-X" there; no registered decision yet
+PENDING_REVIEW: frozenset[Check] = frozenset(
+    {Check.HISTORY, Check.PACKAGES, Check.INTEL, Check.RELEASES, Check.INVENTORY}
+)
+
+
+def script_name(check: Check) -> str:
+    """The scripts/<name>.py that runs the check, when that differs from the data file name."""
+    return SCRIPT_NAMES.get(check, check.value)
 
 
 def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:

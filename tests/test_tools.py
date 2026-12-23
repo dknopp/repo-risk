@@ -26,8 +26,10 @@ from repo_risk.tools import (
     SelfDefinedTool,
     Severity,
     Tool,
+    ToolGroup,
     ToolSource,
     ToolUnavailableError,
+    UserInstalled,
     UvLockPackage,
 )
 from repo_risk.tools import base as tools_base
@@ -345,6 +347,93 @@ class ExternalToolTests(unittest.TestCase):
         with mock.patch.dict(os.environ, secrets):
             env = tools_base.credential_free_environment()
         self.assertFalse(set(secrets) & set(env))
+
+
+class UserInstalledTests(unittest.TestCase):
+    """A tool the user installs is found on PATH and has no pinned version."""
+
+    def setUp(self):
+        """A source with two command names."""
+        self.source = UserInstalled("program", ("first", "second"))
+
+    def test_locate_tries_each_command(self):
+        """The second name is used when only it is on PATH."""
+        found = {"second": "/opt/second"}
+        with mock.patch("repo_risk.tools.sources.shutil.which", side_effect=found.get):
+            self.assertEqual(self.source.locate(), Path("/opt/second"))
+
+    def test_missing(self):
+        """Nothing on PATH raises with the names looked for; nothing is pinned."""
+        nothing = mock.patch("repo_risk.tools.sources.shutil.which", return_value=None)
+        with nothing, self.assertRaises(ToolUnavailableError) as raised:
+            self.source.locate()
+        self.assertEqual(str(raised.exception), "program is not installed (looked for first, second on PATH)")
+        self.assertIsNone(self.source.pinned_version())
+        self.assertEqual(self.source.kind, SourceKind.USER_INSTALLED)
+
+
+class ExternalToolHookTests(unittest.TestCase):
+    """The locate and prepare hooks, and save_raw's size limit."""
+
+    def setUp(self):
+        """A temporary run directory."""
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.context = RunContext(Run.create(temp_dir.name))
+
+    def test_prepare_os_error(self):
+        """An OSError from prepare() is ERROR, and the program never runs."""
+        tool = StubExternal(StubSource())
+        with (
+            mock.patch.object(tool, "prepare", side_effect=OSError("no bash")),
+            mock.patch.object(tool, "execute") as execute,
+        ):
+            results = tool.run(self.context)
+        self.assertEqual(results.status, Status.ERROR)
+        self.assertEqual(results.payload["error"], "no bash")
+        execute.assert_not_called()
+
+    def test_locate_override(self):
+        """A locate() override that finds nothing is NOT_INSTALLED."""
+        tool = StubExternal(StubSource())
+        with mock.patch.object(tool, "locate", side_effect=ToolUnavailableError("gone")):
+            results = tool.run(self.context)
+        self.assertEqual(results.status, Status.NOT_INSTALLED)
+
+    def test_save_raw_limit(self):
+        """save_raw truncates to the limit it is given."""
+        tool = StubExternal(StubSource())
+        relative = tool.save_raw(self.context, Results(check="stub", tool="stub"), "x" * 9, "stub.out", limit=5)
+        self.assertEqual((self.context.run.root / relative).read_text(encoding="utf-8"), "x" * 5)
+
+
+class StubGroup(ToolGroup):
+    """A minimal concrete ToolGroup."""
+
+    def run(self, context: RunContext) -> Results:
+        """Never run in these tests."""
+        raise NotImplementedError
+
+
+class ToolGroupTests(unittest.TestCase):
+    """A group checks its members and names them."""
+
+    def test_rejects_members(self):
+        """An empty group, or a member in another mode, is refused."""
+        slow = StubExternal(StubSource())
+        slow.long_running = True
+        with self.assertRaises(ValueError):
+            StubGroup("group", "d", members=())
+        with self.assertRaises(ValueError):
+            StubGroup("group", "d", members=(slow,))
+
+    def test_program(self):
+        """The member programs are joined and de-duplicated."""
+        first = StubExternal(UserInstalled("one", ("one",)))
+        second = StubExternal(UserInstalled("two", ("two",)))
+        group = StubGroup("group", "d", members=(first, first, second))
+        self.assertEqual(group.program, "one+two")
+        self.assertEqual(group.mode, Mode.LITE)
 
 
 if __name__ == "__main__":

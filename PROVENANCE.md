@@ -17,7 +17,7 @@ independently. It was **not** derived from the source code of any other scanner.
 
 - The source code of `alexgreensh/repo-forensics` (PolyForm Noncommercial 1.0.0).
   Only its public README (feature descriptions and CLI usage) was read, to write
-  the optional adapter in `scripts/forensics_adapter.py`. That adapter **invokes**
+  the optional adapter in `src/repo_risk/source/forensics/` (run as `scripts/forensics_adapter.py`). That adapter **invokes**
   a copy of repo-forensics that the user installed themselves; repo-risk does not
   bundle, copy or redistribute any of its code.
 - The source of Trail of Bits' `supply-chain-risk-auditor` (CC-BY-SA-4.0). Its
