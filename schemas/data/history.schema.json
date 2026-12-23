@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/history.schema.json",
+  "title": "data/history.json: commit, tag and history forensics",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": ["history_available"],
+        "properties": {
+          "history_available": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "default_branch",
+          "commits_reviewed",
+          "window_first_commit_date",
+          "window_last_commit_date",
+          "verified_share",
+          "unverified_commits",
+          "signals",
+          "diffs",
+          "authors_in_window",
+          "tags",
+          "orphan_tags",
+          "software_heritage",
+          "force_pushes",
+          "commits"
+        ]
+      },
+      "else": {
+        "required": ["note", "api_commits"]
+      }
+    }
+  ],
+  "required": ["engine", "history_available", "window_days", "max_commits", "generated_at"],
+  "properties": {
+    "engine": {
+      "const": "native"
+    },
+    "history_available": {
+      "type": "boolean"
+    },
+    "window_days": {
+      "type": "integer"
+    },
+    "max_commits": {
+      "type": "integer"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "note": {
+      "type": "string"
+    },
+    "api_commits": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/api_commit"
+      }
+    },
+    "window_extended": {
+      "type": "string"
+    },
+    "default_branch": {
+      "type": "string"
+    },
+    "commits_reviewed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "window_first_commit_date": {
+      "$ref": "#/$defs/nstr"
+    },
+    "window_last_commit_date": {
+      "$ref": "#/$defs/nstr"
+    },
+    "verified_share": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "unverified_commits": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/signal"
+      },
+      "maxItems": 200
+    },
+    "diffs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/diff"
+      }
+    },
+    "authors_in_window": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/author"
+      },
+      "maxItems": 60
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tag"
+      }
+    },
+    "orphan_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "software_heritage": {
+      "$ref": "#/$defs/heritage"
+    },
+    "force_pushes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/force_push"
+      },
+      "maxItems": 100
+    },
+    "commits": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/commit"
+      }
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "nstr": {
+      "type": ["string", "null"]
+    },
+    "signal": {
+      "type": "object",
+      "required": ["sha", "date", "author", "login", "subject", "score", "reasons"],
+      "properties": {
+        "sha": {
+          "type": "string"
+        },
+        "date": {
+          "$ref": "#/$defs/nstr"
+        },
+        "author": {
+          "type": "string"
+        },
+        "login": {
+          "$ref": "#/$defs/nstr"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diff": {
+      "type": "object",
+      "required": ["sha", "file", "truncated"],
+      "properties": {
+        "sha": {
+          "type": "string"
+        },
+        "file": {
+          "type": "string"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "author": {
+      "type": "object",
+      "required": ["name", "email_domain", "login", "commits_in_window", "first_commit", "total_commits"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email_domain": {
+          "type": "string"
+        },
+        "login": {
+          "$ref": "#/$defs/nstr"
+        },
+        "commits_in_window": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "first_commit": {
+          "$ref": "#/$defs/nstr"
+        },
+        "total_commits": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "tag": {
+      "type": "object",
+      "required": [
+        "tag",
+        "object",
+        "type",
+        "commit",
+        "date",
+        "tagger",
+        "on_branches",
+        "reachable_from_any_branch",
+        "signed"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "object": {
+          "type": "string"
+        },
+        "type": {
+          "enum": ["annotated", "lightweight"]
+        },
+        "commit": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "tagger": {
+          "$ref": "#/$defs/nstr"
+        },
+        "on_branches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5
+        },
+        "reachable_from_any_branch": {
+          "type": "boolean"
+        },
+        "signed": {
+          "type": ["boolean", "null"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "force_push": {
+      "type": "object",
+      "required": ["ref", "before", "after", "timestamp", "actor"],
+      "properties": {
+        "ref": {
+          "$ref": "#/$defs/nstr"
+        },
+        "before": {
+          "$ref": "#/$defs/nstr"
+        },
+        "after": {
+          "$ref": "#/$defs/nstr"
+        },
+        "timestamp": {
+          "$ref": "#/$defs/nstr"
+        },
+        "actor": {
+          "$ref": "#/$defs/nstr"
+        }
+      },
+      "additionalProperties": false
+    },
+    "commit": {
+      "type": "object",
+      "required": [
+        "sha",
+        "author_name",
+        "author_login",
+        "author_date",
+        "commit_date",
+        "committer_name",
+        "subject",
+        "verified",
+        "sensitive_categories",
+        "triage_score",
+        "files_changed"
+      ],
+      "properties": {
+        "sha": {
+          "type": "string"
+        },
+        "author_name": {
+          "type": "string"
+        },
+        "author_login": {
+          "$ref": "#/$defs/nstr"
+        },
+        "author_date": {
+          "type": "string"
+        },
+        "commit_date": {
+          "type": "string"
+        },
+        "committer_name": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "verified": {
+          "type": ["boolean", "null"]
+        },
+        "sensitive_categories": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "triage_score": {
+          "type": "integer"
+        },
+        "files_changed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "api_commit": {
+      "type": "object",
+      "required": ["verified", "reason", "author_login", "committer_login"],
+      "properties": {
+        "verified": {
+          "type": ["boolean", "null"]
+        },
+        "reason": {
+          "$ref": "#/$defs/nstr"
+        },
+        "author_login": {
+          "$ref": "#/$defs/nstr"
+        },
+        "committer_login": {
+          "$ref": "#/$defs/nstr"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rewritten_tag": {
+      "type": "object",
+      "required": ["tag", "archived_target", "current_object", "current_commit", "archived_on"],
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "archived_target": {
+          "$ref": "#/$defs/nstr"
+        },
+        "current_object": {
+          "type": "string"
+        },
+        "current_commit": {
+          "$ref": "#/$defs/nstr"
+        },
+        "archived_on": {
+          "$ref": "#/$defs/nstr"
+        }
+      },
+      "additionalProperties": false
+    },
+    "branch_rewrite": {
+      "type": "object",
+      "required": ["archived_head", "detail"],
+      "properties": {
+        "archived_head": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "archived_on": {
+          "$ref": "#/$defs/nstr"
+        }
+      },
+      "additionalProperties": false
+    },
+    "heritage": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": ["archived"],
+          "properties": {
+            "archived": {
+              "const": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["archived", "snapshots", "rewritten_tags", "default_branch_rewritten", "missing_now"],
+          "properties": {
+            "archived": {
+              "const": true
+            },
+            "snapshots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["visit_date", "snapshot"],
+                "properties": {
+                  "visit_date": {
+                    "$ref": "#/$defs/nstr"
+                  },
+                  "snapshot": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "rewritten_tags": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/rewritten_tag"
+              }
+            },
+            "default_branch_rewritten": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "const": false
+                },
+                {
+                  "$ref": "#/$defs/branch_rewrite"
+                }
+              ]
+            },
+            "missing_now": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}
