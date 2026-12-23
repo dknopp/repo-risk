@@ -11,14 +11,15 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-import collect  # noqa: E402
 import report  # noqa: E402
 import score  # noqa: E402
 
 from repo_risk.checks import Check, run_check  # noqa: E402
 from repo_risk.core import Run, Status  # noqa: E402
 from repo_risk.core.validation import INVALID_SCHEMA, is_invalid_record, validate  # noqa: E402
-from repo_risk.tools import Results  # noqa: E402
+from repo_risk.pipeline.cli import collect as collect_cli  # noqa: E402
+from repo_risk.pipeline.collect import stage_names  # noqa: E402
+from repo_risk.tools import Mode, Results  # noqa: E402
 from repo_risk.tools.results import UNASSESSABLE  # noqa: E402
 
 TARGET = {"full_name": "o/r", "owner": "o", "repo": "r", "ref": "v1", "ref_type": "latest_release", "sha": "0" * 40}
@@ -98,16 +99,16 @@ class WriteTests(RunDirTestCase):
 
     def test_collect_status(self):
         """Both shapes of collect_status.json are valid."""
-        every_collector = ",".join(name for stage in collect.LITE_STAGES for name in stage)
+        every_collector = ",".join(name for stage in stage_names(Mode.LITE) for name in stage)
         argv = ["collect.py", str(self.run_dir.root), "--skip", every_collector]
         lite = {"mode": "lite", "requested": "lite"}
         with mock.patch.object(sys, "argv", argv), mock.patch("builtins.print"):
-            with mock.patch.object(collect, "choose_mode", return_value=lite):
-                collect.main()
+            with mock.patch.object(collect_cli, "choose_mode", return_value=lite):
+                collect_cli.main()
             self.assertFalse(is_invalid_record(self.run_dir.read("collect_status.json")))
             missing = {"mode": "required_missing", "requested": "deep", "error": None}
-            with mock.patch.object(collect, "choose_mode", return_value=missing), self.assertRaises(SystemExit):
-                collect.main()
+            with mock.patch.object(collect_cli, "choose_mode", return_value=missing), self.assertRaises(SystemExit):
+                collect_cli.main()
         self.assertFalse(is_invalid_record(self.run_dir.read("collect_status.json")))
 
 
