@@ -13,26 +13,21 @@ from collections import Counter
 from pathlib import Path
 from unittest import mock
 
+from project_fixture import build_project_run, fixture_config, make_urlopen
+
+from repo_risk.checks import PENDING_REVIEW, REGISTRY, Check, pending_review, run_check
+from repo_risk.core import Run
+from repo_risk.core.validation import validate
+from repo_risk.project.contributors import cli as contributors_cli
+from repo_risk.project.health import activity
+from repo_risk.project.health import cli as health_cli
+from repo_risk.project.health.constants import FS
+from repo_risk.project.reputation import cli as reputation_cli
+from repo_risk.project.reputation.constants import CONCERN_TERMS, ISSUE_TERM_GROUPS
+from repo_risk.tools import SELF_DEFINED_TOOL, Mode, SelfDefinedTool
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(ROOT / "scripts"))
-import contributors  # noqa: E402
-import health  # noqa: E402
-import reputation  # noqa: E402
-from project_fixture import build_project_run, fixture_config, make_urlopen  # noqa: E402
-
-from repo_risk.checks import PENDING_REVIEW, REGISTRY, Check, pending_review, run_check  # noqa: E402
-from repo_risk.core import Run  # noqa: E402
-from repo_risk.core.validation import validate  # noqa: E402
-from repo_risk.project.contributors import cli as contributors_cli  # noqa: E402
-from repo_risk.project.contributors import profiles  # noqa: E402
-from repo_risk.project.health import activity, github  # noqa: E402
-from repo_risk.project.health import cli as health_cli  # noqa: E402
-from repo_risk.project.health.constants import FS  # noqa: E402
-from repo_risk.project.reputation import cli as reputation_cli  # noqa: E402
-from repo_risk.project.reputation.constants import CONCERN_TERMS, ISSUE_TERM_GROUPS  # noqa: E402
-from repo_risk.tools import SELF_DEFINED_TOOL, Mode, SelfDefinedTool  # noqa: E402
 
 PROJECT_CHECKS = (Check.HEALTH, Check.REPUTATION, Check.CONTRIBUTORS)
 
@@ -277,7 +272,7 @@ class ProjectSchemaTests(FixtureRunCase):
 
 
 class ProjectWrapperTests(unittest.TestCase):
-    """The scripts/ entry points keep their command line and the names they exported."""
+    """The scripts/ entry points keep their command line."""
 
     def test_help(self):
         """--help shows the usage and the docstring."""
@@ -297,13 +292,6 @@ class ProjectWrapperTests(unittest.TestCase):
                 self.assertIn(f"usage: {name}.py", completed.stdout)
                 self.assertIn("run_dir", completed.stdout)
                 self.assertIn(first_line, " ".join(completed.stdout.split()))
-
-    def test_reexports(self):
-        """The wrappers hand out the package's objects."""
-        self.assertIs(health.bus_factor, activity.bus_factor)
-        self.assertIs(health.scorecard, github.scorecard)
-        self.assertIs(reputation.main, reputation_cli.main)
-        self.assertIs(contributors.governance_mentions, profiles.governance_mentions)
 
 
 if __name__ == "__main__":

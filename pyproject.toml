@@ -56,11 +56,6 @@ ignore = [
 "**/cli.py" = ["T20"]
 "**/cli/**" = ["T20"]
 "**/__main__.py" = ["T20"]
-# repo-risk's command-line scripts: their stdout is what the skill and the host read
-"scripts/acquire.py" = ["T20"]
-"scripts/collect.py" = ["T20"]
-"scripts/sandbox.py" = ["T20"]
-"scripts/score.py" = ["T20"]
 "container/**" = ["T20"]
 # pytest test functions are named for what they test
 "tests/**" = ["D103"]

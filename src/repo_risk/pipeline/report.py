@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from common import Run
+from repo_risk.core import Run
 
 SOURCES = (
     "OSV.dev; GitHub Advisory Database (CC-BY-4.0); deps.dev (CC-BY-4.0); OpenSSF Scorecard; CISA KEV; FIRST EPSS; "

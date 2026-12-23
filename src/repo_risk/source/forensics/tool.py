@@ -24,7 +24,16 @@ from repo_risk.source.forensics.constants import (
     TEXT_EXCERPT_CHARS,
 )
 from repo_risk.source.forensics.locate import find_bash, find_install
-from repo_risk.tools import ExternalTool, License, Results, RunContext, ToolUnavailableError, UserInstalled
+from repo_risk.tools import (
+    CollectorSpec,
+    CollectStage,
+    ExternalTool,
+    License,
+    Results,
+    RunContext,
+    ToolUnavailableError,
+    UserInstalled,
+)
 
 
 def parse_forensics_output(text: str) -> Any:
@@ -50,6 +59,8 @@ class RepoForensicsTool(ExternalTool):
     code. Its findings are recorded as an additional, separately attributed source. It is unpinned and
     lite-if-installed only to keep today's behaviour until the user's check review.
     """
+
+    collector = CollectorSpec(CollectStage.SCAN)
 
     def __init__(self) -> None:
         super().__init__(

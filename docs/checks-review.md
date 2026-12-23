@@ -44,7 +44,7 @@ R6 reputation · R7 published vulnerabilities · R8 contributor governance.
 | Deep, in container | syft, grype, govulncheck, betterleaks, malcontent, capa, guarddog, zizmor, poutine, opengrep (+ opengrep-rules), ScanCode, scc, pypi-attestations, `npm audit signatures` | `deep_scan.py`, `deep_code.py`, `resolve*.py` |
 
 **Duplication inside the project.** In deep mode the lite collectors still run first
-(`collect.py` `DEEP_STAGES`), so `workflows.py` runs next to zizmor and poutine,
+(the deep plan that `repo_risk.pipeline.collect` derives from the registry), so `workflows.py` runs next to zizmor and poutine,
 `lockfiles.py` next to syft, and the license-file regexes in `licenses.py` next to ScanCode.
 `_guarddog_ecosystems` exists twice (`scanners.py:96`, `deep_code.py:143`), and guarddog and
 malcontent each have two runners.

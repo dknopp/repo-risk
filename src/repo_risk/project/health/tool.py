@@ -15,7 +15,7 @@ from repo_risk.project.health.github import (
     scorecard,
     top_contributors,
 )
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 def _days_since(now: dt.datetime, value: str | None) -> int | None:
@@ -28,6 +28,8 @@ class HealthTool(SelfDefinedTool):
 
     docs/checks-review.md "Decisions" lists "health" as "Proposed keep", which is not a decision.
     """
+
+    collector = CollectorSpec(CollectStage.PROJECT)
 
     def __init__(self) -> None:
         super().__init__(

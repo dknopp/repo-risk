@@ -12,7 +12,7 @@ from repo_risk.supply_chain.packages.depsdev import (
     manifest_packages,
     quote,
 )
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 class PackagesTool(SelfDefinedTool):
@@ -22,6 +22,8 @@ class PackagesTool(SelfDefinedTool):
     registers it yet. The status is ok whenever the check completes, even if every lookup failed: failed
     lookups are only listed in `errors`. When it should be unassessable is for that review.
     """
+
+    collector = CollectorSpec(CollectStage.PROJECT)
 
     def __init__(self) -> None:
         super().__init__(

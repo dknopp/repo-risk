@@ -1,23 +1,17 @@
-"""The repo_risk.core package and the scripts/ shims over it."""
+"""The repo_risk.core package."""
 
 from __future__ import annotations
 
 import ast
-import importlib
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 
+from repo_risk import core
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-
-import common  # noqa: E402
-import extract  # noqa: E402
-
-from repo_risk import core  # noqa: E402
-from repo_risk.core import extract as core_extract  # noqa: E402
 
 FORMER_COMMON_API = (
     "BINARY_SHARE",
@@ -76,20 +70,9 @@ class CorePackageTest(unittest.TestCase):
         self.assertEqual(core.PLUGIN_ROOT, ROOT)
         self.assertTrue(core.DEFAULT_CONFIG.is_file())
 
-    def test_common_shim_reexports_former_api(self):
-        """Every former public name of common is the core object."""
-        for name in FORMER_COMMON_API:
-            self.assertIs(getattr(common, name), getattr(core, name), name)
+    def test_core_keeps_former_common_api(self):
+        """The package exports every former public name of scripts/common.py."""
         self.assertEqual(sorted(core.__all__), sorted(FORMER_COMMON_API))
-        self.assertEqual(sorted(common.__all__), sorted(FORMER_COMMON_API))
-        # the submodule, not an attribute: core.git is the git() function
-        http_module = importlib.import_module("repo_risk.core.http")
-        self.assertIs(common._github_token_cache, http_module._github_token_cache)
-
-    def test_extract_shim_reexports(self):
-        """The extract shim exposes the core functions, private ones included."""
-        self.assertIs(extract.safe_extract, core_extract.safe_extract)
-        self.assertIs(extract._safe_rel, core_extract._safe_rel)
 
     def test_core_imports_nothing_else_from_project(self):
         """Core modules import only the standard library, each other and the JSON Schema validator (#3)."""
@@ -112,7 +95,7 @@ class CorePackageTest(unittest.TestCase):
                     self.assertTrue(allowed, f"{path.name}: imports {module}")
 
     def test_scripts_start_under_isolated_mode(self):
-        """The shims add src themselves: `python -I` puts nothing of the project on sys.path."""
+        """The wrappers add src themselves: `python -I` puts nothing of the project on sys.path."""
         for script, expected in (("inventory.py", "run_dir"), ("acquire.py", "usage: acquire.py")):
             completed = subprocess.run(
                 [sys.executable, "-I", str(ROOT / "scripts" / script), "--help"],

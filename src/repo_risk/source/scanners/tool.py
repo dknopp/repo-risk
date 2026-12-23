@@ -13,7 +13,7 @@ from repo_risk.source.scanners.programs import (
     TrufflehogScan,
     scanner_record,
 )
-from repo_risk.tools import Results, RunContext, ToolGroup
+from repo_risk.tools import CollectorSpec, CollectStage, Results, RunContext, ToolGroup
 from repo_risk.tools.results import UNASSESSABLE
 
 # member statuses meaning the member did not run
@@ -32,6 +32,8 @@ class ScannersTool(ToolGroup):
     The member tools are unpinned and lite-if-installed only to keep today's behaviour until the user's
     check review (registered decision 3 places malcontent in deep mode).
     """
+
+    collector = CollectorSpec(CollectStage.SCAN)
 
     def __init__(self) -> None:
         self.malcontent_source = MalcontentSourceScan()

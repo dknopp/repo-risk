@@ -13,7 +13,7 @@ from repo_risk.project.contributors.constants import (
     SMALL_FOOTPRINT,
 )
 from repo_risk.project.contributors.profiles import candidates, governance_mentions, profile, public_activity
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 
 
 class ContributorsTool(SelfDefinedTool):
@@ -22,6 +22,8 @@ class ContributorsTool(SelfDefinedTool):
     docs/checks-review.md "Decisions" lists "packages, reputation, contributors" as "Proposed keep", which is
     not a decision.
     """
+
+    collector = CollectorSpec(CollectStage.INTEL)
 
     def __init__(self) -> None:
         super().__init__(

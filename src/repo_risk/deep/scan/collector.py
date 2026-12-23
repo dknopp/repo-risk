@@ -8,7 +8,7 @@ from repo_risk.core import Status, log
 from repo_risk.deep.sandbox import Sandbox, detect_engine
 from repo_risk.deep.scan.constants import NOTES
 from repo_risk.deep.scan.context import Deep, DeepContext
-from repo_risk.tools import SELF_DEFINED_TOOL, Results, RunContext, SelfDefinedTool, Tool
+from repo_risk.tools import SELF_DEFINED_TOOL, CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool, Tool
 
 
 class DeepScanTool(SelfDefinedTool):
@@ -16,6 +16,8 @@ class DeepScanTool(SelfDefinedTool):
 
     Each step's payload becomes keys under `tools`; its errors are added to the check's errors.
     """
+
+    collector = CollectorSpec(CollectStage.SCAN, timeout=14400, replaces=("scanners",))
 
     def __init__(self, steps: Mapping[str, Tool]) -> None:
         super().__init__(

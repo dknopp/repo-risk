@@ -30,28 +30,28 @@ from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 
 
 class Check(StrEnum):
-    """Every check migrated to the Tool interface, by name.
+    """Every check, by name.
 
     A value is the name of the check's data/<value>.json and, unless SCRIPT_NAMES says otherwise, of its
     scripts/<value>.py entry point.
-    Checks are added here as they migrate (#5 to #9); until then scripts/collect.py still runs them.
+    Members are in pipeline order: collect runs the checks of one stage in this order.
     """
 
-    HISTORY = "history"
-    WORKFLOWS = "workflows"
-    DEPENDENCIES = "dependencies"
-    PACKAGES = "packages"
-    INTEL = "intel"
-    RELEASES = "releases"
     INVENTORY = "inventory"
-    SCANNERS = "scanners"
-    REPO_FORENSICS = "repo_forensics"
+    DEPENDENCIES = "dependencies"
+    WORKFLOWS = "workflows"
+    HISTORY = "history"
+    PACKAGES = "packages"
     HEALTH = "health"
-    REPUTATION = "reputation"
-    CONTRIBUTORS = "contributors"
-    LICENSES = "licenses"
     RESOLVE = "resolve"
+    INTEL = "intel"
+    LICENSES = "licenses"
+    RELEASES = "releases"
+    CONTRIBUTORS = "contributors"
+    REPUTATION = "reputation"
+    SCANNERS = "scanners"
     DEEP_SCAN = "deep_scan"
+    REPO_FORENSICS = "repo_forensics"
 
 
 class DeepStep(StrEnum):

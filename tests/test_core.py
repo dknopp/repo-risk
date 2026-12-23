@@ -11,18 +11,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from repo_risk.core import Run, Status, git_blob_sha1, parse_github, write_json
+from repo_risk.core.extract import safe_extract
+from repo_risk.licenses.classify import classify_expr
+from repo_risk.pipeline.score import score, verify_evidence
+from repo_risk.resources.context import ValidationContext
+from repo_risk.resources.validators import validate_tool_json
+from repo_risk.source.workflows import find_zizmor, zizmor_env
+from repo_risk.source.workflows.cli import main as workflows_main
+from repo_risk.supply_chain.intel import cvss3_score
+
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "scripts"))
-
-import common  # noqa: E402
-import extract  # noqa: E402
-import intel  # noqa: E402
-import licenses  # noqa: E402
-import score  # noqa: E402
-import workflows  # noqa: E402
-
-from repo_risk.resources.context import ValidationContext  # noqa: E402
-from repo_risk.resources.validators import validate_tool_json  # noqa: E402
 
 
 def make_tar(path, members):
@@ -58,7 +57,7 @@ class SafeExtractTests(unittest.TestCase):
                 ],
             )
             out = Path(temp_dir) / "out"
-            report = extract.safe_extract(archive, out, strip_components=1)
+            report = safe_extract(archive, out, strip_components=1)
             self.assertTrue((out / "ok.txt").is_file())
             self.assertTrue((out / "sub" / "deep.js").is_file())
             self.assertFalse((Path(temp_dir) / "evil.txt").exists())
@@ -80,7 +79,7 @@ class GitBlobTests(unittest.TestCase):
             expected = subprocess.run(
                 ["git", "hash-object", str(path)], capture_output=True, text=True, check=False
             ).stdout.strip()
-        self.assertEqual(common.git_blob_sha1(content), expected)
+        self.assertEqual(git_blob_sha1(content), expected)
 
 
 class LicenseTests(unittest.TestCase):
@@ -88,7 +87,7 @@ class LicenseTests(unittest.TestCase):
 
     def test_classify(self):
         """OR takes the least restrictive choice, AND the most restrictive obligation."""
-        classify = licenses.classify_expr
+        classify = classify_expr
         self.assertEqual(classify("MIT"), "permissive")
         self.assertEqual(classify("Apache-2.0 OR GPL-3.0-only"), "permissive")
         self.assertEqual(classify("MIT AND GPL-3.0-only"), "strong_copyleft")
@@ -107,10 +106,10 @@ class CvssTests(unittest.TestCase):
 
     def test_known_scores(self):
         """Known vectors give their published scores; garbage gives None."""
-        self.assertEqual(intel.cvss3_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"), 9.8)
-        self.assertEqual(intel.cvss3_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"), 10.0)
-        self.assertEqual(intel.cvss3_score("CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"), 5.5)
-        self.assertIsNone(intel.cvss3_score("garbage"))
+        self.assertEqual(cvss3_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"), 9.8)
+        self.assertEqual(cvss3_score("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H"), 10.0)
+        self.assertEqual(cvss3_score("CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N"), 5.5)
+        self.assertIsNone(cvss3_score("garbage"))
 
 
 PWN_REQUEST_WORKFLOW = """on:
@@ -133,7 +132,7 @@ class WorkflowTests(unittest.TestCase):
     def setUp(self):
         """A run directory whose source tree has one dangerous workflow."""
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.run = common.Run.create(self.temp_dir.name)
+        self.run = Run.create(self.temp_dir.name)
         workflow_dir = self.run.src / ".github" / "workflows"
         workflow_dir.mkdir(parents=True)
         (workflow_dir / "x.yml").write_text(PWN_REQUEST_WORKFLOW)
@@ -142,7 +141,7 @@ class WorkflowTests(unittest.TestCase):
         """Remove the run directory."""
         self.temp_dir.cleanup()
 
-    @unittest.skipUnless(workflows.find_zizmor(), "zizmor is not installed beside this Python (use uv run)")
+    @unittest.skipUnless(find_zizmor(), "zizmor is not installed beside this Python (use uv run)")
     def test_pwn_request_and_injection(self):
         """zizmor runs offline as a collector and reports the trigger, the injection and the unpinned action."""
         completed = subprocess.run(
@@ -153,7 +152,7 @@ class WorkflowTests(unittest.TestCase):
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
         report = self.run.read("workflows.json")
-        self.assertEqual(report["status"], common.Status.OK)
+        self.assertEqual(report["status"], Status.OK)
         self.assertEqual(report["workflow_files"], [".github/workflows/x.yml"])
         idents = {finding["ident"] for finding in report["findings"]}
         self.assertTrue({"dangerous-triggers", "template-injection", "unpinned-uses"} <= idents, idents)
@@ -175,9 +174,9 @@ class WorkflowTests(unittest.TestCase):
             mock.patch("repo_risk.tools.sources.shutil.which", return_value=None),
             mock.patch.object(sys, "argv", ["workflows.py", str(self.run.root)]),
         ):
-            workflows.main()
+            workflows_main()
         report = self.run.read("workflows.json")
-        self.assertEqual(report["status"], common.Status.NOT_INSTALLED)
+        self.assertEqual(report["status"], Status.NOT_INSTALLED)
         self.assertNotIn("findings", report)
         self.assertEqual(
             report["reason"], "zizmor is not installed beside this Python; run the scripts with `uv run --locked`"
@@ -193,7 +192,7 @@ class WorkflowTests(unittest.TestCase):
         """zizmor never receives a GitHub token, so it cannot run online audits."""
         secrets = {"GH_TOKEN": "x", "GITHUB_TOKEN": "x", "ZIZMOR_GITHUB_TOKEN": "x", "SOCKET_API_KEY": "x"}
         with mock.patch.dict(os.environ, secrets):
-            env = workflows.zizmor_env()
+            env = zizmor_env()
         self.assertFalse(set(secrets) & set(env))
         self.assertEqual(env["ZIZMOR_OFFLINE"], "true")
 
@@ -204,10 +203,10 @@ class ScoreTests(unittest.TestCase):
     def setUp(self):
         """Create a run directory with one source file and a target."""
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.run = common.Run.create(self.temp_dir.name)
+        self.run = Run.create(self.temp_dir.name)
         self.run.src.mkdir(parents=True)
         (self.run.src / "a.js").write_text("line1\nconst x = evil();\nline3\n")
-        common.write_json(
+        write_json(
             self.run.data_path("target.json"),
             {"full_name": "o/r", "owner": "o", "repo": "r", "ref": "v1", "ref_type": "latest_release", "sha": "0" * 40},
         )
@@ -218,17 +217,17 @@ class ScoreTests(unittest.TestCase):
 
     def test_evidence_verification(self):
         """File evidence must exist, stay inside the run and quote the cited line."""
-        ok = score.verify_evidence(
+        ok = verify_evidence(
             self.run, {"type": "file", "path": "src/a.js", "line_start": 2, "quote": "const x = evil();"}
         )
         self.assertTrue(ok["verified"])
-        bad_quote = score.verify_evidence(
+        bad_quote = verify_evidence(
             self.run, {"type": "file", "path": "src/a.js", "line_start": 2, "quote": "not there"}
         )
         self.assertFalse(bad_quote["verified"])
-        traversal = score.verify_evidence(self.run, {"type": "file", "path": "../../etc/passwd", "line_start": 1})
+        traversal = verify_evidence(self.run, {"type": "file", "path": "../../etc/passwd", "line_start": 1})
         self.assertFalse(traversal["verified"])
-        bad_line = score.verify_evidence(self.run, {"type": "file", "path": "src/a.js", "line_start": 99})
+        bad_line = verify_evidence(self.run, {"type": "file", "path": "src/a.js", "line_start": 99})
         self.assertFalse(bad_line["verified"])
 
     def _write(self, checkpoint, content):
@@ -273,7 +272,7 @@ class ScoreTests(unittest.TestCase):
                 }
             ),
         )
-        scored = score.score(self.run)
+        scored = score(self.run)
         self.assertEqual(scored["overall"]["hard_gates"], [])
         self.assertLessEqual(scored["requirements"]["R8"]["score"], 6.9)
         finding = next(entry for entry in scored["findings"] if entry["title"] == "fake gate")
@@ -282,10 +281,10 @@ class ScoreTests(unittest.TestCase):
 
     def test_known_malware_is_deterministic_gate(self):
         """A known-malware hit blocks without any subagent finding."""
-        common.write_json(
+        write_json(
             self.run.data_path("intel.json"), {"malware_hits": [{"source": "OSV", "id": "MAL-1", "package": "npm:x@1"}]}
         )
-        scored = score.score(self.run)
+        scored = score(self.run)
         self.assertEqual(scored["overall"]["rating"], "High (Block)")
 
     def test_verified_gate_accepted(self):
@@ -315,7 +314,7 @@ class ScoreTests(unittest.TestCase):
                 ],
             },
         )
-        scored = score.score(self.run)
+        scored = score(self.run)
         self.assertEqual(scored["overall"]["rating"], "High (Block)")
 
 
@@ -324,11 +323,11 @@ class TargetParseTests(unittest.TestCase):
 
     def test_parse(self):
         """URLs, host paths and owner/repo all parse; other hosts are refused."""
-        self.assertEqual(common.parse_github("https://github.com/a/b.git"), ("a", "b"))
-        self.assertEqual(common.parse_github("github.com/a/b/"), ("a", "b"))
-        self.assertEqual(common.parse_github("a/b"), ("a", "b"))
+        self.assertEqual(parse_github("https://github.com/a/b.git"), ("a", "b"))
+        self.assertEqual(parse_github("github.com/a/b/"), ("a", "b"))
+        self.assertEqual(parse_github("a/b"), ("a", "b"))
         with self.assertRaises(ValueError):
-            common.parse_github("https://gitlab.com/a/b")
+            parse_github("https://gitlab.com/a/b")
 
 
 if __name__ == "__main__":

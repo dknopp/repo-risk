@@ -16,7 +16,16 @@ from repo_risk.source.workflows.constants import (
     ZIZMOR_ARGS,
 )
 from repo_risk.source.workflows.zizmor_report import relative_path, summarise_zizmor, to_findings, worst_severity
-from repo_risk.tools import ExternalTool, License, Results, RunContext, ToolUnavailableError, UvLockPackage
+from repo_risk.tools import (
+    CollectorSpec,
+    CollectStage,
+    ExternalTool,
+    License,
+    Results,
+    RunContext,
+    ToolUnavailableError,
+    UvLockPackage,
+)
 from repo_risk.tools.base import credential_free_environment
 
 ZIZMOR = UvLockPackage("zizmor")
@@ -37,6 +46,8 @@ def zizmor_env() -> dict[str, str]:
 
 class WorkflowsTool(ExternalTool):
     """zizmor over the project's workflow, action and Dependabot files, offline and with no token."""
+
+    collector = CollectorSpec(CollectStage.SOURCE)
 
     def __init__(self) -> None:
         super().__init__(

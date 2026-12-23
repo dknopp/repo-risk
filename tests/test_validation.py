@@ -6,20 +6,17 @@ import json
 import sys
 import tempfile
 import unittest
-from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-
-import collect  # noqa: E402
-import report  # noqa: E402
-import score  # noqa: E402
-
-from repo_risk.checks import Check, run_check  # noqa: E402
-from repo_risk.core import Run, Status  # noqa: E402
-from repo_risk.core.validation import INVALID_SCHEMA, is_invalid_record, validate  # noqa: E402
-from repo_risk.tools import Results  # noqa: E402
-from repo_risk.tools.results import UNASSESSABLE  # noqa: E402
+from repo_risk.checks import Check, run_check
+from repo_risk.core import Run, Status
+from repo_risk.core.validation import INVALID_SCHEMA, is_invalid_record, validate
+from repo_risk.pipeline import report
+from repo_risk.pipeline.cli import collect as collect_cli
+from repo_risk.pipeline.collect import stage_names
+from repo_risk.pipeline.score import score, scoring
+from repo_risk.tools import Mode, Results
+from repo_risk.tools.results import UNASSESSABLE
 
 TARGET = {"full_name": "o/r", "owner": "o", "repo": "r", "ref": "v1", "ref_type": "latest_release", "sha": "0" * 40}
 FINDING = {
@@ -98,16 +95,16 @@ class WriteTests(RunDirTestCase):
 
     def test_collect_status(self):
         """Both shapes of collect_status.json are valid."""
-        every_collector = ",".join(name for stage in collect.LITE_STAGES for name in stage)
+        every_collector = ",".join(name for stage in stage_names(Mode.LITE) for name in stage)
         argv = ["collect.py", str(self.run_dir.root), "--skip", every_collector]
         lite = {"mode": "lite", "requested": "lite"}
         with mock.patch.object(sys, "argv", argv), mock.patch("builtins.print"):
-            with mock.patch.object(collect, "choose_mode", return_value=lite):
-                collect.main()
+            with mock.patch.object(collect_cli, "choose_mode", return_value=lite):
+                collect_cli.main()
             self.assertFalse(is_invalid_record(self.run_dir.read("collect_status.json")))
             missing = {"mode": "required_missing", "requested": "deep", "error": None}
-            with mock.patch.object(collect, "choose_mode", return_value=missing), self.assertRaises(SystemExit):
-                collect.main()
+            with mock.patch.object(collect_cli, "choose_mode", return_value=missing), self.assertRaises(SystemExit):
+                collect_cli.main()
         self.assertFalse(is_invalid_record(self.run_dir.read("collect_status.json")))
 
 
@@ -125,20 +122,20 @@ class ScoreValidationTests(RunDirTestCase):
             "code_malware",
             {"requirements_assessed": {"R3": "flagged"}, "findings": [FINDING | {"severity": "High"}]},
         )
-        scored = score.score(self.run_dir)
+        scored = score(self.run_dir)
         problem = next(line for line in scored["coverage"]["checkpoint_problems"] if line.startswith("code_malware"))
         self.assertIn("findings JSON does not match the schema (/findings/0/severity: enum (allowed:", problem)
         self.assertEqual(scored["requirements"]["R3"]["status"], "unassessable")
 
     def test_invalid_data_files_are_covered(self):
         """A quarantined data file is listed, costs confidence and is shown in the report."""
-        with mock.patch.object(score, "_confidence", wraps=score._confidence) as confidence:
-            score.score(self.run_dir)
+        with mock.patch.object(scoring, "_confidence", wraps=scoring._confidence) as confidence:
+            score(self.run_dir)
             (self.run_dir.data_dir / "intel.json").write_text("not json{", encoding="utf-8")
             record = {"status": "invalid", "validation": {}}
             self.run_dir.write("licenses.json", record)
             (self.run_dir.data_dir / "intel.json").write_text(json.dumps(record), encoding="utf-8")
-            scored = score.score(self.run_dir)
+            scored = score(self.run_dir)
         before, after = (call.args[1] for call in confidence.call_args_list)
         self.assertAlmostEqual(after - before, 0.1)
         self.assertEqual(scored["coverage"]["invalid_data_files"], ["intel.json", "licenses.json"])
@@ -164,7 +161,7 @@ class ScoreValidationTests(RunDirTestCase):
             {"status": "ok", "engine": {"engine": "podman", "version": "5", "arch": "amd64"}, "errors": ["e"]},
         ):
             self.run_dir.write("deep_scan.json", engine_record)
-            score.score(self.run_dir)
+            score(self.run_dir)
             self.assertFalse(is_invalid_record(self.run_dir.read("scored.json")))
 
 

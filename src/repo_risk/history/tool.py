@@ -11,7 +11,7 @@ from repo_risk.history.github import api_verification, force_pushes
 from repo_risk.history.gitlog import first_seen, review_commits, save_diffs
 from repo_risk.history.tags import swh_compare, tags_analysis
 from repo_risk.history.triage import author_rows, triage_signals
-from repo_risk.tools import Results, RunContext, SelfDefinedTool
+from repo_risk.tools import CollectorSpec, CollectStage, Results, RunContext, SelfDefinedTool
 from repo_risk.tools.results import SELF_DEFINED_TOOL
 
 
@@ -23,6 +23,8 @@ class HistoryTool(SelfDefinedTool):
     Without a history clone the status is failed (the commit history could not be assessed), but the payload's
     api_commits stays usable as partial evidence.
     """
+
+    collector = CollectorSpec(CollectStage.SOURCE)
 
     def __init__(self) -> None:
         super().__init__(

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, final
 
 from repo_risk.core import Run, Status
+from repo_risk.tools.collect_stages import CollectorSpec
 from repo_risk.tools.results import Results
 from repo_risk.tools.sources import ToolSource, ToolUnavailableError
 from repo_risk.tools.spdx import License
@@ -50,6 +51,10 @@ def credential_free_environment() -> dict[str, str]:
 
 class Tool(ABC):
     """A check: its metadata, and run() which returns its Results."""
+
+    # how repo_risk.pipeline.collect runs this check as its own process (scripts/<script_name>.py);
+    # None: collect never starts it
+    collector: CollectorSpec | None = None
 
     def __init__(
         self,
