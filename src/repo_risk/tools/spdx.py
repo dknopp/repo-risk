@@ -18,6 +18,7 @@ class License(StrEnum):
     ISC = "ISC"
     MPL_2_0 = "MPL-2.0"
     LGPL_2_1_ONLY = "LGPL-2.1-only"
+    GPL_2_0_ONLY = "GPL-2.0-only"
     GPL_3_0_ONLY = "GPL-3.0-only"
     AGPL_3_0_ONLY = "AGPL-3.0-only"
     CC_BY_4_0 = "CC-BY-4.0"

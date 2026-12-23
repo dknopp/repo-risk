@@ -87,3 +87,4 @@ class Status(StrEnum):
     NOT_FOUND = "not_installed"  # repo-forensics: the skill and past reports use this spelling
     REQUIRED_MISSING = "required_missing"  # a required engine is missing: the skill stops
     INVALID = "invalid"  # output failed its JSON Schema: unassessable
+    ENGINE_UNAVAILABLE = "engine_unavailable"  # deep mode: no working Podman/Docker
