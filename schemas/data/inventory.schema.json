@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/inventory.schema.json",
+  "title": "data/inventory.json: inventory of the source tree and pattern leads",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "ok",
+          "files",
+          "bytes",
+          "top_extensions",
+          "agent_instruction_files",
+          "build_and_config_files",
+          "binary_files",
+          "binary_files_in_test_dirs",
+          "large_files",
+          "unminified_long_line_files",
+          "hidden_unicode",
+          "pattern_counts",
+          "leads",
+          "notes"
+        ]
+      },
+      "else": {
+        "required": [
+          "ok",
+          "error"
+        ]
+      }
+    }
+  ],
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    },
+    "error": {
+      "type": "string"
+    },
+    "files": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "top_extensions": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer",
+            "minimum": 1
+          }
+        ],
+        "items": false,
+        "minItems": 2
+      },
+      "maxItems": 25
+    },
+    "agent_instruction_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 300
+    },
+    "build_and_config_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 300
+    },
+    "binary_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string"
+          },
+          "in_test_or_fixture_dir": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "bytes",
+          "kind",
+          "in_test_or_fixture_dir"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 300
+    },
+    "binary_files_in_test_dirs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "kind": {
+            "type": "string"
+          },
+          "in_test_or_fixture_dir": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "bytes",
+          "kind",
+          "in_test_or_fixture_dir"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 300
+    },
+    "large_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "path",
+          "bytes"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "unminified_long_line_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "long_lines": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "path",
+          "long_lines"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "hidden_unicode": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chars": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "line",
+          "chars"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 300
+    },
+    "pattern_counts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "leads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "match": {
+            "type": "string",
+            "maxLength": 160
+          }
+        },
+        "required": [
+          "pattern",
+          "description",
+          "path",
+          "line",
+          "match"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false
+}

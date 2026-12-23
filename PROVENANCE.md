@@ -17,7 +17,7 @@ independently. It was **not** derived from the source code of any other scanner.
 
 - The source code of `alexgreensh/repo-forensics` (PolyForm Noncommercial 1.0.0).
   Only its public README (feature descriptions and CLI usage) was read, to write
-  the optional adapter in `scripts/forensics_adapter.py`. That adapter **invokes**
+  the optional adapter in `src/repo_risk/source/forensics/` (run as `scripts/forensics_adapter.py`). That adapter **invokes**
   a copy of repo-forensics that the user installed themselves; repo-risk does not
   bundle, copy or redistribute any of its code.
 - The source of Trail of Bits' `supply-chain-risk-auditor` (CC-BY-SA-4.0). Its
@@ -38,3 +38,13 @@ repo-risk calls these only if the user has installed them, and never installs th
 
 Keep this file current: when a contributor adds a detection, record the public
 source it came from in the commit message.
+
+## Vendored schemas
+
+Third-party JSON Schemas copied byte for byte into `vendor/schemas/`, used to validate tool output before the
+checkpoint agents read it. Hashes in `vendor/schemas/manifest.json`; each directory keeps the project's license.
+
+| Name | Version | License | Source |
+|---|---|---|---|
+| OSV schema | v1.9.3 | Apache-2.0 | https://github.com/ossf/osv-schema (`validation/schema.json`) |
+| CycloneDX (with its SPDX, JSF and cryptography definitions) | 1.7.2 | Apache-2.0 | https://github.com/CycloneDX/specification (`schema/`) |

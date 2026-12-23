@@ -56,3 +56,17 @@ only, with `"checkpoint": "dependencies"`. Requirements: **R1**, **R5**.
   the declared one (e.g. GPL files inside an MIT project), and
   `license_clarity_score`. Open the files before reporting; vendored copyleft code that
   ships at runtime is a material R5 issue.
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/dependencies.json`
+- `data/packages.json`
+- `data/licenses.json`
+- `data/intel.json`
+- `data/resolve.json`
+- `data/deep_scan.json`
+- `data/scanner_raw/osv-scanner-*.json`
+- `data/deep_raw/*.out`
+- `src/**`

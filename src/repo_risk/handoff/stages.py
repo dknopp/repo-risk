@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from repo_risk.core import DEFAULT_CONFIG, PLUGIN_ROOT, USER_CONFIG, Run, write_json
+from repo_risk.core import DEFAULT_CONFIG, PLUGIN_ROOT, USER_CONFIG, Run, log, write_json
 from repo_risk.core.validation import (
     GENERIC_DATA_SCHEMA,
     INVALID_SCHEMA,
@@ -20,6 +22,8 @@ from repo_risk.core.validation import (
     validate,
 )
 from repo_risk.handoff.checkpoints import CHECKPOINTS, DEEP_ONLY, load_checkpoint
+from repo_risk.resources import validate_resources
+from repo_risk.resources.constants import REPORT_NAME, REPORT_PATH
 
 HOST_TOOLS_CONFIG = PLUGIN_ROOT / "config" / "host-tools.json"
 CONFIG_SCHEMA = "config/config.schema.json"
@@ -58,6 +62,7 @@ class HandoffReport:
     invalid_checkpoints: dict[str, list[str]] = field(default_factory=dict)
     missing_checkpoints: list[str] = field(default_factory=list)
     checked: int = 0
+    resources: dict | None = None  # summary of repo_risk.resources; never stops the run
 
     @property
     def ok(self) -> bool:
@@ -146,7 +151,23 @@ def check_checkpoints(run: Run, report: HandoffReport) -> None:
             report.invalid_checkpoints[checkpoint] = briefs or ["unreadable"]
 
 
-def validate_run(run: Run, stage: Stage | None = None, configs: ConfigPaths | None = None) -> HandoffReport:
+def _check_resources(run: Run, stage: Stage, config: Mapping | None) -> dict[str, Any]:
+    """The resource summary; a failure of the resource checks themselves is reported, never a stop."""
+    try:
+        return validate_resources(run, str(stage), config=config)
+    except Exception as error:  # noqa: BLE001 - resource problems never stop the run
+        # type only: the message may quote a resource, and stderr reaches the orchestrator
+        failure = f"resource validation failed: {type(error).__name__}"
+        log(f"validate: {failure}")
+        # an earlier report must not pass for this one
+        with contextlib.suppress(OSError):
+            run.data_path(REPORT_NAME).unlink(missing_ok=True)
+        return {"report": REPORT_PATH, "error": failure}
+
+
+def validate_run(
+    run: Run, stage: Stage | None = None, configs: ConfigPaths | None = None, resource_config: Mapping | None = None
+) -> HandoffReport:
     """Validate everything the reader at this stage will open; stage None means the collected mode."""
     report = HandoffReport(stage)
     report.problems += check_configs(configs)
@@ -167,4 +188,6 @@ def validate_run(run: Run, stage: Stage | None = None, configs: ConfigPaths | No
     if report.stage == Stage.SCORE:
         check_checkpoints(run, report)
     report.stop = bool(report.problems)
+    if not report.stop:
+        report.resources = _check_resources(run, report.stage, resource_config)
     return report

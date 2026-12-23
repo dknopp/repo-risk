@@ -1,0 +1,716 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/resource_validation.schema.json",
+  "title": "repo-risk resource validation report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "stages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "lite": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generated",
+            "resources"
+          ],
+          "properties": {
+            "generated": {
+              "type": "string"
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "pattern",
+                  "kind",
+                  "validator",
+                  "schema",
+                  "readers",
+                  "status"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "report",
+                      "on_write",
+                      "text",
+                      "tool_json",
+                      "repo_json",
+                      "osv_scanner",
+                      "cyclonedx",
+                      "lockfile",
+                      "exempt"
+                    ]
+                  },
+                  "validator": {
+                    "type": "string"
+                  },
+                  "schema": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "name",
+                          "version",
+                          "source",
+                          "sha256"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "readers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "flagged",
+                      "invalid",
+                      "unavailable",
+                      "exempt",
+                      "absent"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "path",
+                        "status",
+                        "bytes",
+                        "errors",
+                        "flags",
+                        "flags_total",
+                        "records_checked"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "ok",
+                            "flagged",
+                            "invalid",
+                            "unavailable"
+                          ]
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 21
+                        },
+                        "flags": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "line",
+                                  "column",
+                                  "codepoint",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "line": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "column": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "codepoint": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "bidi_control",
+                                      "invisible_format",
+                                      "control",
+                                      "line_separator",
+                                      "variation_selector",
+                                      "replacement_character"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "pointer",
+                                  "key",
+                                  "offset",
+                                  "codepoint",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "pointer": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "boolean"
+                                  },
+                                  "offset": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "codepoint": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "bidi_control",
+                                      "invisible_format",
+                                      "control",
+                                      "line_separator",
+                                      "variation_selector",
+                                      "replacement_character"
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "maxItems": 100
+                        },
+                        "flags_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "records_checked": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "deep": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generated",
+            "resources"
+          ],
+          "properties": {
+            "generated": {
+              "type": "string"
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "pattern",
+                  "kind",
+                  "validator",
+                  "schema",
+                  "readers",
+                  "status"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "report",
+                      "on_write",
+                      "text",
+                      "tool_json",
+                      "repo_json",
+                      "osv_scanner",
+                      "cyclonedx",
+                      "lockfile",
+                      "exempt"
+                    ]
+                  },
+                  "validator": {
+                    "type": "string"
+                  },
+                  "schema": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "name",
+                          "version",
+                          "source",
+                          "sha256"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "readers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "flagged",
+                      "invalid",
+                      "unavailable",
+                      "exempt",
+                      "absent"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "path",
+                        "status",
+                        "bytes",
+                        "errors",
+                        "flags",
+                        "flags_total",
+                        "records_checked"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "ok",
+                            "flagged",
+                            "invalid",
+                            "unavailable"
+                          ]
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 21
+                        },
+                        "flags": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "line",
+                                  "column",
+                                  "codepoint",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "line": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "column": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "codepoint": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "bidi_control",
+                                      "invisible_format",
+                                      "control",
+                                      "line_separator",
+                                      "variation_selector",
+                                      "replacement_character"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "pointer",
+                                  "key",
+                                  "offset",
+                                  "codepoint",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "pointer": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "boolean"
+                                  },
+                                  "offset": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "codepoint": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "bidi_control",
+                                      "invisible_format",
+                                      "control",
+                                      "line_separator",
+                                      "variation_selector",
+                                      "replacement_character"
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "maxItems": 100
+                        },
+                        "flags_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "records_checked": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "score": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generated",
+            "resources"
+          ],
+          "properties": {
+            "generated": {
+              "type": "string"
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "pattern",
+                  "kind",
+                  "validator",
+                  "schema",
+                  "readers",
+                  "status"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "report",
+                      "on_write",
+                      "text",
+                      "tool_json",
+                      "repo_json",
+                      "osv_scanner",
+                      "cyclonedx",
+                      "lockfile",
+                      "exempt"
+                    ]
+                  },
+                  "validator": {
+                    "type": "string"
+                  },
+                  "schema": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "name",
+                          "version",
+                          "source",
+                          "sha256"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "version": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "readers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "enum": [
+                      "ok",
+                      "flagged",
+                      "invalid",
+                      "unavailable",
+                      "exempt",
+                      "absent"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "path",
+                        "status",
+                        "bytes",
+                        "errors",
+                        "flags",
+                        "flags_total",
+                        "records_checked"
+                      ],
+                      "properties": {
+                        "path": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "ok",
+                            "flagged",
+                            "invalid",
+                            "unavailable"
+                          ]
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "errors": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          },
+                          "maxItems": 21
+                        },
+                        "flags": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "line",
+                                  "column",
+                                  "codepoint",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "line": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "column": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "codepoint": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "bidi_control",
+                                      "invisible_format",
+                                      "control",
+                                      "line_separator",
+                                      "variation_selector",
+                                      "replacement_character"
+                                    ]
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "pointer",
+                                  "key",
+                                  "offset",
+                                  "codepoint",
+                                  "kind"
+                                ],
+                                "properties": {
+                                  "pointer": {
+                                    "type": "string"
+                                  },
+                                  "key": {
+                                    "type": "boolean"
+                                  },
+                                  "offset": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "codepoint": {
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "enum": [
+                                      "bidi_control",
+                                      "invisible_format",
+                                      "control",
+                                      "line_separator",
+                                      "variation_selector",
+                                      "replacement_character"
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "maxItems": 100
+                        },
+                        "flags_total": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "records_checked": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

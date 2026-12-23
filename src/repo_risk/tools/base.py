@@ -10,7 +10,7 @@ import os
 import re
 import subprocess
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -108,7 +108,7 @@ class ExternalTool(Tool):
     """A pinned open-source program. A missing or failing program makes the check unassessable, never clean.
 
     Subclasses supply command() and parse(), and may override the hooks initial_payload, skip_reason,
-    environment, timeout and finalize.
+    locate, prepare, environment, timeout and finalize.
     """
 
     def __init__(  # noqa: PLR0913 - the sketch's Tool arguments plus the source
@@ -149,7 +149,7 @@ class ExternalTool(Tool):
             results.finish(Status.SKIPPED)
             return
         try:
-            executable = self.source.locate()
+            executable = self.locate(context)
         except ToolUnavailableError as error:
             results.payload["reason"] = str(error)
             results.errors.append(str(error))
@@ -157,6 +157,7 @@ class ExternalTool(Tool):
             return
         results.tool_version = self.report_version(executable)
         try:
+            self.prepare(context, executable, results)
             completed = self.execute(context, executable)
         except subprocess.TimeoutExpired:
             results.errors.append(f"{self.program} timed out after {self.timeout(context)} s")
@@ -178,6 +179,13 @@ class ExternalTool(Tool):
     def skip_reason(self, context: RunContext, payload: dict[str, Any]) -> str | None:
         """Why the program need not run (e.g. nothing to scan), or None."""
         return None
+
+    def locate(self, context: RunContext) -> Path:
+        """The executable; raises ToolUnavailableError when there is none."""
+        return self.source.locate()
+
+    def prepare(self, context: RunContext, executable: Path, results: Results) -> None:
+        """Just before execute(), with the same handling: an OSError raised here makes the check ERROR."""
 
     def environment(self, context: RunContext) -> dict[str, str]:
         """The program's environment: no credentials by default."""
@@ -213,11 +221,16 @@ class ExternalTool(Tool):
             check=False,
         )
 
-    def save_raw(self, context: RunContext, results: Results, text: str, file_name: str) -> str:
-        """Write raw output to data/scanner_raw/<file_name>; record and return its run-relative POSIX path."""
+    def save_raw(  # noqa: PLR0913 - a keyword-only size limit
+        self, context: RunContext, results: Results, text: str, file_name: str, *, limit: int | None = None
+    ) -> str:
+        """Write raw output to data/scanner_raw/<file_name>; record and return its run-relative POSIX path.
+
+        limit is the number of characters kept, RAW_OUTPUT_LIMIT by default.
+        """
         raw_path = context.run.data_dir / "scanner_raw" / file_name
         raw_path.parent.mkdir(parents=True, exist_ok=True)
-        raw_path.write_text(text[:RAW_OUTPUT_LIMIT], encoding="utf-8")
+        raw_path.write_text(text[: RAW_OUTPUT_LIMIT if limit is None else limit], encoding="utf-8")
         relative = raw_path.relative_to(context.run.root).as_posix()
         results.artifacts.append(relative)
         return relative
@@ -229,3 +242,36 @@ class ExternalTool(Tool):
     @abstractmethod
     def parse(self, context: RunContext, completed: subprocess.CompletedProcess[bytes], results: Results) -> None:
         """Turn the program's output into results; must call results.finish()."""
+
+
+class ToolGroup(Tool):
+    """One check built from several external tools.
+
+    It has no detection logic of its own: its run() decides which members run and merges their results.
+    """
+
+    def __init__(  # noqa: PLR0913 - the Tool arguments plus the members
+        self,
+        name: str,
+        description: str,
+        *,
+        members: Sequence[ExternalTool],
+        long_running: bool = False,
+        requires_sandbox: bool = False,
+    ) -> None:
+        super().__init__(name, description, long_running, requires_sandbox, None)
+        self._members = tuple(members)
+        if not self._members:
+            raise ValueError(f"{name}: a tool group needs at least one member")
+        if mixed := [member.name for member in self._members if member.mode != self.mode]:
+            raise ValueError(f"{name}: members not in {self.mode} mode: {', '.join(mixed)}")
+
+    @property
+    def members(self) -> tuple[ExternalTool, ...]:
+        """The external tools the check is built from."""
+        return self._members
+
+    @property
+    def program(self) -> str:
+        """The member programs joined with "+", recorded as Results.tool."""
+        return "+".join(dict.fromkeys(member.program for member in self.members))

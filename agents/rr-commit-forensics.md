@@ -62,3 +62,18 @@ are leads for humans: phrase titles as what the change does, not as accusations 
 - `tools.betterleaks.history`: secrets committed anywhere in history (redacted). A
   maintainer committing a publish token or cloud key is an R2/governance finding even if
   it was later removed (it stays in history and may have been used).
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/history.json`
+- `data/diffs/*.patch`
+- `data/releases.json`
+- `data/workflows.json`
+- `data/repo_forensics.json`
+- `data/deep_scan.json`
+- `data/scanner_raw/zizmor.json`
+- `data/scanner_raw/*.json`
+- `data/scanner_raw/*`
+- `data/deep_raw/*.out`
