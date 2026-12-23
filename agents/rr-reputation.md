@@ -36,3 +36,11 @@ anywhere. Do not fetch reddit.com pages; rely on search-result snippets for Redd
 Each finding cites URLs (`type: "url"`) and says what the source claims and how credible it
 is. If searches return nothing relevant, report R6 `clean` with an `info` finding stating
 what was searched. If web search is unavailable, use only `reputation.json` and say so.
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/reputation.json`
+- `data/target.json`
+- `data/packages.json`

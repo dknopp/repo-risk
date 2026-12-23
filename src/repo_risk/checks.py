@@ -12,6 +12,10 @@ from repo_risk.source.forensics import RepoForensicsTool
 from repo_risk.source.inventory import InventoryTool
 from repo_risk.source.scanners import ScannersTool
 from repo_risk.source.workflows import WorkflowsTool
+from repo_risk.supply_chain.dependencies import DependenciesTool
+from repo_risk.supply_chain.intel import IntelTool
+from repo_risk.supply_chain.packages import PackagesTool
+from repo_risk.supply_chain.releases import ReleasesTool
 from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 
 
@@ -25,6 +29,10 @@ class Check(StrEnum):
 
     HISTORY = "history"
     WORKFLOWS = "workflows"
+    DEPENDENCIES = "dependencies"
+    PACKAGES = "packages"
+    INTEL = "intel"
+    RELEASES = "releases"
     INVENTORY = "inventory"
     SCANNERS = "scanners"
     REPO_FORENSICS = "repo_forensics"
@@ -33,6 +41,10 @@ class Check(StrEnum):
 REGISTRY: dict[Check, Tool] = {
     Check.HISTORY: HistoryTool(),
     Check.WORKFLOWS: WorkflowsTool(),
+    Check.DEPENDENCIES: DependenciesTool(),
+    Check.PACKAGES: PackagesTool(),
+    Check.INTEL: IntelTool(),
+    Check.RELEASES: ReleasesTool(),
     Check.INVENTORY: InventoryTool(),
     Check.SCANNERS: ScannersTool(),
     Check.REPO_FORENSICS: RepoForensicsTool(),
@@ -43,8 +55,12 @@ SCRIPT_NAMES: dict[Check, str] = {Check.REPO_FORENSICS: "forensics_adapter"}
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
 # history: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
+# packages, intel and releases also finish ok when every lookup failed (see their `errors`): the review should
+# decide when they are unassessable
 # inventory: "Proposed: replace with YARA-X" there; no registered decision yet
-PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.INVENTORY})
+PENDING_REVIEW: frozenset[Check] = frozenset(
+    {Check.HISTORY, Check.PACKAGES, Check.INTEL, Check.RELEASES, Check.INVENTORY}
+)
 
 
 def script_name(check: Check) -> str:
