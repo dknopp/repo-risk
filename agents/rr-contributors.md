@@ -44,3 +44,12 @@ Severity is capped by the scorer: this checkpoint raises review intensity, it ca
 a project on its own. Use medium for concrete concerning patterns, high only when combined
 with a concrete risky change (cite the commit). If `contributors.json` is missing, mark R8
 `unassessable`.
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/contributors.json`
+- `data/history.json`
+- `data/releases.json`
+- `data/health.json`

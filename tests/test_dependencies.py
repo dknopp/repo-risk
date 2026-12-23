@@ -26,6 +26,9 @@ from dependencies.readers import (  # noqa: E402
     read_setup_py,
 )
 
+from repo_risk.resources.context import ValidationContext  # noqa: E402
+from repo_risk.resources.validators import validate_osv_scanner  # noqa: E402
+
 OSV_REPORT = {
     "results": [
         {
@@ -345,6 +348,13 @@ class OsvScannerIntegrationTests(unittest.TestCase):
             )
             self.assertEqual(completed.returncode, 0, completed.stderr)
             document = run.read("dependencies.json")
+            context = ValidationContext.build(run.root, "lite", config={"history": {"max_diff_kb": 1}})
+            reports = sorted((run.data_dir / "scanner_raw").glob("osv-scanner-*.json"))
+            self.assertTrue(reports)
+            for report in reports:
+                rel = report.relative_to(run.root).as_posix()
+                checked = validate_osv_scanner(report, rel, context.caps["osv_raw"], context)
+                self.assertNotEqual(checked.status, "invalid", checked.errors)
         self.assertEqual(document["osv_scanner"]["status"], common.Status.OK, document["osv_scanner"])
         self.assertEqual(document["lockfiles"], ["package-lock.json"])
         self.assertEqual([dep["name"] for dep in document["dependencies"]], ["left-pad"])

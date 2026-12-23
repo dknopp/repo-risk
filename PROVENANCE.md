@@ -38,3 +38,13 @@ repo-risk calls these only if the user has installed them, and never installs th
 
 Keep this file current: when a contributor adds a detection, record the public
 source it came from in the commit message.
+
+## Vendored schemas
+
+Third-party JSON Schemas copied byte for byte into `vendor/schemas/`, used to validate tool output before the
+checkpoint agents read it. Hashes in `vendor/schemas/manifest.json`; each directory keeps the project's license.
+
+| Name | Version | License | Source |
+|---|---|---|---|
+| OSV schema | v1.9.3 | Apache-2.0 | https://github.com/ossf/osv-schema (`validation/schema.json`) |
+| CycloneDX (with its SPDX, JSF and cryptography definitions) | 1.7.2 | Apache-2.0 | https://github.com/CycloneDX/specification (`schema/`) |

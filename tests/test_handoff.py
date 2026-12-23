@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from repo_risk.core import PLUGIN_ROOT, Run
 from repo_risk.core.validation import is_invalid_record
@@ -17,6 +18,7 @@ from repo_risk.handoff.stages import ConfigPaths, Stage, check_configs, validate
 
 TARGET = {"full_name": "o/r", "owner": "o", "repo": "r", "ref": "v1", "ref_type": "latest_release", "sha": "0" * 40}
 LITE_STATUS = {"mode": {"mode": "lite", "requested": "lite"}, "collectors": [], "failed": []}
+RESOURCE_CONFIG = {"history": {"max_diff_kb": 1}}
 
 
 def contract_example() -> dict:
@@ -40,7 +42,7 @@ class HandoffTestCase(unittest.TestCase):
 
     def validate(self, stage: Stage | None = None):
         """validate_run with the temporary configs."""
-        return validate_run(self.run_dir, stage, self.configs)
+        return validate_run(self.run_dir, stage, self.configs, resource_config=RESOURCE_CONFIG)
 
 
 class DataFileTests(HandoffTestCase):
@@ -121,6 +123,40 @@ class CheckpointTests(HandoffTestCase):
         self.assertEqual(bad.read_bytes(), before)
 
 
+class ResourceHandoffTests(HandoffTestCase):
+    """Third-party and generated files are checked at hand-off and never stop it."""
+
+    def bad_diff(self) -> None:
+        """A patch that is not UTF-8."""
+        (self.run_dir.diffs / "abc.patch").write_bytes(b"\xff")
+
+    def test_reported_without_stopping(self):
+        """An invalid resource is summarised; stop and ok are as without it."""
+        clean = self.validate(Stage.LITE)
+        self.bad_diff()
+        outcome = self.validate(Stage.LITE)
+        self.assertEqual((outcome.stop, outcome.ok), (False, clean.ok))
+        resources = outcome.to_json()["resources"]
+        self.assertGreaterEqual(resources["invalid"], 1)
+        self.assertEqual([item["key"] for item in resources["invalid_resources"]], ["commit_diff"])
+
+    def test_not_run_when_stopped(self):
+        """No agent will read a stopped run, so no report is written."""
+        self.run_dir.data_path("collect_status.json").unlink()
+        self.assertIsNone(self.validate(Stage.LITE).resources)
+        self.assertFalse(self.run_dir.data_path("resource_validation.json").exists())
+
+    def test_failing_checks_do_not_stop(self):
+        """A crash in the resource checks is reported by type only and removes any earlier report."""
+        self.validate(Stage.LITE)
+        with mock.patch("repo_risk.resources.report.ValidationContext.build", side_effect=OSError("secret text")):
+            outcome = self.validate(Stage.LITE)
+        self.assertEqual((outcome.stop, outcome.ok), (False, True))
+        self.assertEqual(outcome.resources["error"], "resource validation failed: OSError")
+        self.assertNotIn("secret", json.dumps(outcome.to_json()))
+        self.assertFalse(self.run_dir.data_path("resource_validation.json").exists())
+
+
 class CommandLineTests(HandoffTestCase):
     """scripts/validate.py under `python -I`, with an empty home directory."""
 
@@ -134,6 +170,14 @@ class CommandLineTests(HandoffTestCase):
             check=False,
             env=os.environ | {"HOME": str(self.home), "USERPROFILE": str(self.home)},
         )
+
+    def test_resources_do_not_change_the_exit_code(self):
+        """A bad resource leaves the exit code at 0 and shows in the printed summary."""
+        clean = self.run_script(str(self.run_dir.root), "--stage", "lite")
+        (self.run_dir.diffs / "abc.patch").write_bytes(b"\xff")
+        bad = self.run_script(str(self.run_dir.root), "--stage", "lite")
+        self.assertEqual((clean.returncode, bad.returncode), (0, 0), bad.stderr)
+        self.assertEqual(json.loads(bad.stdout)["resources"]["invalid"], 1)
 
     def test_exit_codes(self):
         """--help works; a good run exits 0 with a JSON report, a stopped one exits 1."""

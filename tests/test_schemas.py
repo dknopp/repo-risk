@@ -26,7 +26,8 @@ from repo_risk.core.validation import (
 )
 from repo_risk.tools import Severity
 
-NON_CHECK_DATA_SCHEMAS = {"collect_status", "scored"}
+# resource_validation is written by repo_risk.resources (#4), not by a check
+NON_CHECK_DATA_SCHEMAS = {"collect_status", "resource_validation", "scored"}
 SCHEMA_FILES = sorted(SCHEMA_DIR.rglob("*.schema.json"))
 CONFIG_SCHEMA = "config/config.schema.json"
 
