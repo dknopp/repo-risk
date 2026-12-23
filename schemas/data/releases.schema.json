@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/releases.schema.json",
+  "title": "data/releases.json: registry and release-artifact forensics",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "packages",
+    "hard_gate_candidates",
+    "notes"
+  ],
+  "properties": {
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ecosystem",
+          "name"
+        ],
+        "properties": {
+          "ecosystem": true,
+          "name": true,
+          "latest": true,
+          "confirmed_own_package": true,
+          "version_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "maintainers": {
+            "type": "array"
+          },
+          "owners": {
+            "type": "array"
+          },
+          "versions": {
+            "type": "array"
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/signal"
+            }
+          },
+          "artifact": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "had_provenance_before_latest": {
+            "type": "boolean"
+          },
+          "status": {
+            "const": "unassessable"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "hard_gate_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "detail",
+          "package"
+        ],
+        "properties": {
+          "version": true,
+          "type": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "patch_release": {
+            "type": "boolean"
+          },
+          "hard_gate_candidate": {
+            "type": "boolean"
+          },
+          "package": true
+        },
+        "additionalProperties": false
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "signal": {
+      "type": "object",
+      "required": [
+        "type",
+        "detail"
+      ],
+      "properties": {
+        "version": true,
+        "type": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "patch_release": {
+          "type": "boolean"
+        },
+        "hard_gate_candidate": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

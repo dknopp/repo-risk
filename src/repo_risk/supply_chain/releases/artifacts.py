@@ -1,4 +1,4 @@
-"""Release artifacts and their links to git, for releases.py.
+"""Release artifacts and their links to git, for the releases check.
 
 Tags and commits are read from the bare history clone; each published artifact is downloaded
 with a size cap, extracted as data only, and compared file-by-file with the git tree it claims to
@@ -12,23 +12,9 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from common import Run, download, git, git_blob_sha1, has_history, long_path, safe_call, walk_files
-from extract import safe_extract
-
-CODE_EXT = re.compile(
-    r"\.(js|cjs|mjs|jsx|ts|tsx|py|pyw|pth|sh|bash|ps1|bat|cmd|rb|php|pl|lua|go|rs|c|cc|cpp|h|java|kt|cs|node|so"
-    r"|dll|dylib|exe|wasm|pyc)$",
-    re.I,
-)
-EXPECTED_BUILD = re.compile(
-    r"(^|/)(dist|build|lib|cjs|esm|es|umd|out|types|typings|\.next|target|_build|bundles?)/|\.min\.(js|css)$|"
-    r"\.d\.ts$|\.map$|"
-    r"(^|/)(PKG-INFO|setup\.cfg|\.cargo_vcs_info\.json|Cargo\.toml\.orig|Cargo\.lock|RECORD|WHEEL|METADATA|"
-    r"entry_points\.txt|top_level\.txt|INSTALLER|REQUESTED|direct_url\.json)$|\.egg-info/|\.dist-info/",
-    re.I,
-)
-LIFECYCLE = ("preinstall", "install", "postinstall", "prepare")
-TAG_FIELDS = 3  # name, object, peeled object (also: mode, type, id in ls-tree)
+from repo_risk.core import Run, download, git, git_blob_sha1, has_history, long_path, safe_call, walk_files
+from repo_risk.core.extract import safe_extract
+from repo_risk.supply_chain.releases.constants import CODE_EXT, EXPECTED_BUILD, LIFECYCLE, TAG_FIELDS
 
 
 @dataclass

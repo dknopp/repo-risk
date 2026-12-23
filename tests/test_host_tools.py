@@ -3,16 +3,12 @@
 import hashlib
 import json
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
-HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent / "scripts"))
-
-import host_tools  # noqa: E402
+from repo_risk.tools import host_tools
 
 PLATFORMS = {"windows-amd64", "windows-arm64", "linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"}
 GOOD = b"pretend binary"

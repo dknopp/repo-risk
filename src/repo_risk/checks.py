@@ -8,6 +8,10 @@ from typing import Any
 
 from repo_risk.core import Run, load_config
 from repo_risk.source.workflows import WorkflowsTool
+from repo_risk.supply_chain.dependencies import DependenciesTool
+from repo_risk.supply_chain.intel import IntelTool
+from repo_risk.supply_chain.packages import PackagesTool
+from repo_risk.supply_chain.releases import ReleasesTool
 from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 
 
@@ -19,14 +23,24 @@ class Check(StrEnum):
     """
 
     WORKFLOWS = "workflows"
+    DEPENDENCIES = "dependencies"
+    PACKAGES = "packages"
+    INTEL = "intel"
+    RELEASES = "releases"
 
 
 REGISTRY: dict[Check, Tool] = {
     Check.WORKFLOWS: WorkflowsTool(),
+    Check.DEPENDENCIES: DependenciesTool(),
+    Check.PACKAGES: PackagesTool(),
+    Check.INTEL: IntelTool(),
+    Check.RELEASES: ReleasesTool(),
 }
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
-PENDING_REVIEW: frozenset[Check] = frozenset()
+# packages, intel and releases also finish ok when every lookup failed (see their `errors`): the review should
+# decide when they are unassessable
+PENDING_REVIEW: frozenset[Check] = frozenset({Check.PACKAGES, Check.INTEL, Check.RELEASES})
 
 
 def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:

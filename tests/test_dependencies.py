@@ -348,4 +348,6 @@ class OsvScannerIntegrationTests(unittest.TestCase):
         self.assertEqual(document["osv_scanner"]["status"], common.Status.OK, document["osv_scanner"])
         self.assertEqual(document["lockfiles"], ["package-lock.json"])
         self.assertEqual([dep["name"] for dep in document["dependencies"]], ["left-pad"])
+        self.assertEqual((document["check"], document["tool"]), ("dependencies", "osv-scanner"))
+        self.assertIn("data/scanner_raw/osv-scanner-source.json", document["artifacts"])
         self.assertEqual(document["own_package_candidates"], [])

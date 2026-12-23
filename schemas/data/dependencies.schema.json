@@ -1,0 +1,223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/dependencies.schema.json",
+  "title": "data/dependencies.json: dependency inventory, own packages and build/install hooks",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "engine",
+    "osv_scanner",
+    "lockfiles",
+    "dependency_count",
+    "ecosystems",
+    "dependencies",
+    "non_registry_sources",
+    "own_package_candidates",
+    "build_and_install_hooks",
+    "parse_errors",
+    "depsdev_systems",
+    "notes"
+  ],
+  "properties": {
+    "engine": {
+      "const": "osv-scanner"
+    },
+    "osv_scanner": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "../common/status.schema.json"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "raw_output": {
+          "type": "string"
+        },
+        "stderr_tail": {
+          "type": "string"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "extraction_errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "lockfiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dependency_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ecosystems": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ecosystem",
+          "name",
+          "version",
+          "sources",
+          "direct",
+          "dev_only",
+          "in_test_dir"
+        ],
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "direct": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "dev_only": {
+            "type": "boolean"
+          },
+          "in_test_dir": {
+            "type": "boolean"
+          },
+          "resolution": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "non_registry_sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ecosystem",
+          "name",
+          "version",
+          "commit",
+          "source"
+        ],
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "own_package_candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ecosystem",
+          "name",
+          "version",
+          "manifest"
+        ],
+        "properties": {
+          "ecosystem": {
+            "type": "string"
+          },
+          "name": true,
+          "version": true,
+          "manifest": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "build_and_install_hooks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          }
+        }
+      },
+      "maxItems": 300
+    },
+    "parse_errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "depsdev_systems": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false
+}
