@@ -1,0 +1,742 @@
+{
+  "status": "ok",
+  "engine": {
+    "engine": "podman",
+    "version": "test",
+    "arch": "amd64"
+  },
+  "images": {
+    "tools": "localhost/repo-risk-tools:0.2.0-DIGEST",
+    "go": "localhost/repo-risk-go:0.2.0-DIGEST",
+    "python": "docker.io/library/python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "node": "docker.io/library/node@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f",
+    "uv": "ghcr.io/astral-sh/uv@sha256:e5b65587bce7de595f299855d7385fe7fca39b8a74baa261ba1b7147afa78e58",
+    "rust": "docker.io/library/rust@sha256:e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc",
+    "malcontent": "cgr.dev/chainguard/malcontent@sha256:0f87dbda50be7b89bbf7d062942153074a2ba0e531c6d5a4331abf9a3636d11d"
+  },
+  "tools": {
+    "full_clone": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/full-clone.out",
+      "bytes": 12345,
+      "commits": 42,
+      "storage": "container volume (removed after the run)",
+      "egress": {
+        "allowed_hosts": {},
+        "denied": [],
+        "errors": []
+      }
+    },
+    "betterleaks": {
+      "history": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/betterleaks-history.out",
+        "findings": [
+          {
+            "RuleID": "generic-api-key",
+            "File": "app.py",
+            "StartLine": 1,
+            "Entropy": 4.1
+          }
+        ]
+      },
+      "tree": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/betterleaks-tree.out",
+        "findings": [
+          {
+            "RuleID": "generic-api-key",
+            "File": "app.py",
+            "StartLine": 1,
+            "Entropy": 4.1
+          }
+        ]
+      }
+    },
+    "sigverify": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/sigverify.out",
+      "commits_checked": 2,
+      "signed": 1,
+      "unsigned": 1,
+      "keys_loaded": {
+        "gpg": 1,
+        "ssh": 0
+      },
+      "authors_with_published_keys": [],
+      "github_verified_but_not_locally": [],
+      "locally_verified_but_not_github": [],
+      "signed_by_other_account": [],
+      "note": "Local verification uses keys currently published on each author's GitHub account; a key the author later removed makes an old signature unverifiable locally without implying forgery."
+    },
+    "syft": {
+      "source": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/syft-source.out",
+        "sbom_cyclonedx": "deep/sbom/source.cdx.json",
+        "packages": 1,
+        "by_type": {
+          "npm": 1
+        }
+      }
+    },
+    "grype": {
+      "db_update": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/grype-db-update.out",
+        "egress": {
+          "allowed_hosts": {},
+          "denied": [],
+          "errors": []
+        }
+      },
+      "source": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/grype-source.out",
+        "match_count": 1,
+        "by_severity": {
+          "High": 1
+        },
+        "runtime_match_count": 1,
+        "runtime_by_severity": {
+          "High": 1
+        },
+        "matches": [
+          {
+            "id": "GHSA-1",
+            "severity": "High",
+            "package": "left-pad",
+            "version": "1.0.0",
+            "type": "npm",
+            "fix": [
+              "2.0"
+            ],
+            "fix_state": "fixed",
+            "epss": null,
+            "kev": false,
+            "related": [],
+            "locations": [
+              "/x"
+            ],
+            "dev_only": null
+          }
+        ],
+        "note": "dev_only=true: only in development dependencies (run by maintainers and CI, not shipped)."
+      }
+    },
+    "govulncheck": {
+      ".": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/govulncheck-0.out",
+        "reachable": [
+          {
+            "id": "GO-1",
+            "summary": "bad",
+            "aliases": null,
+            "example_traces": [
+              "p.F"
+            ]
+          }
+        ],
+        "imported_or_required_but_not_called": [],
+        "egress": {
+          "allowed_hosts": {},
+          "denied": [],
+          "errors": []
+        }
+      }
+    },
+    "malcontent": {
+      "source": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/malcontent-src.out",
+        "files_flagged": 1,
+        "by_risk": {
+          "HIGH": 1
+        },
+        "medium_behaviours_seen": {
+          "net/http/post": 1
+        },
+        "high_or_critical_files": [
+          {
+            "path": "/src/app.py",
+            "risk": "HIGH",
+            "risk_score": 3,
+            "behaviors": [
+              {
+                "id": "net/http/post",
+                "risk": "HIGH",
+                "description": "posts",
+                "match": []
+              }
+            ]
+          }
+        ],
+        "note": "MEDIUM behaviours are listed only as counts; HIGH/CRITICAL files in full."
+      }
+    },
+    "capa": {
+      "binaries_analysed": 1,
+      "results": {
+        "bin/tool": {
+          "status": "ok",
+          "exit_code": 0,
+          "seconds": 0.0,
+          "output": "data/deep_raw/capa-0.out",
+          "capabilities": [
+            "write file"
+          ],
+          "attack": [],
+          "format": "elf"
+        }
+      }
+    },
+    "guarddog": {
+      "source npm": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/guarddog-src-npm.out",
+        "issues": 1,
+        "rules_hit": {
+          "exec-base64": [
+            {
+              "location": "app.py:1"
+            }
+          ]
+        }
+      },
+      "source go": {
+        "status": "ok",
+        "exit_code": 0,
+        "seconds": 0.0,
+        "output": "data/deep_raw/guarddog-src-go.out",
+        "issues": 1,
+        "rules_hit": {
+          "exec-base64": [
+            {
+              "location": "app.py:1"
+            }
+          ]
+        }
+      }
+    },
+    "zizmor": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/zizmor.out",
+      "finding_count": 1,
+      "by_severity": {
+        "High": 1
+      },
+      "findings": [
+        {
+          "ident": "unpinned-uses",
+          "severity": "High",
+          "confidence": "High",
+          "desc": "unpinned action",
+          "file": ".github/workflows/x.yml",
+          "line": 6
+        }
+      ]
+    },
+    "poutine": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/poutine.out",
+      "finding_count": 1,
+      "findings": [
+        {
+          "rule": "pr_runs_on_self_hosted",
+          "level": "warning",
+          "title": "self-hosted",
+          "path": ".github/workflows/x.yml",
+          "line": 4,
+          "job": null,
+          "details": ""
+        }
+      ]
+    },
+    "opengrep": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/opengrep.out",
+      "rule_sets": [
+        "python"
+      ],
+      "result_count": 1,
+      "by_rule": {
+        "eval": 1
+      },
+      "results": [
+        {
+          "rule": "eval",
+          "rule_full": "python.lang.security.eval",
+          "path": "app.py",
+          "line": 1,
+          "severity": "ERROR",
+          "message": "eval",
+          "cwe": [
+            "CWE-95"
+          ]
+        }
+      ],
+      "errors": 0
+    },
+    "scancode": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/scancode.out",
+      "full_report": "deep/scancode/scancode.json",
+      "declared_license": "mit",
+      "license_clarity_score": 90,
+      "license_expressions": {
+        "GPL-3.0-only": 1,
+        "MIT": 1
+      },
+      "files_with_other_licenses": [
+        {
+          "path": "app.py",
+          "license": "GPL-3.0-only",
+          "is_legal": null,
+          "is_key_file": null
+        }
+      ],
+      "copyright_holders": {},
+      "files_scanned": 2
+    },
+    "scc": {
+      "status": "ok",
+      "exit_code": 0,
+      "seconds": 0.0,
+      "output": "data/deep_raw/scc.out",
+      "languages": [
+        {
+          "language": "Python",
+          "files": 1,
+          "code": 10,
+          "comment": 1,
+          "complexity": 2
+        }
+      ],
+      "total_code_lines": 10
+    }
+  },
+  "sandbox_runs": [
+    {
+      "tool": "full-clone",
+      "image": "tools",
+      "network": "egress",
+      "command": [
+        "sh",
+        "-c",
+        "rm -rf \"$0\" && exec \"$@\"",
+        "/home/scanner/full.git",
+        "git",
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "protocol.allow=never",
+        "-c",
+        "protocol.https.allow=always",
+        "-c",
+        "transfer.fsckObjects=true",
+        "-c",
+        "credential.helper=",
+        "clone",
+        "--bare",
+        "--quiet",
+        "--no-recurse-submodules",
+        "https://github.com/o/r.git",
+        "/home/scanner/full.git"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/full-clone.out"
+    },
+    {
+      "tool": "full-clone-info",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "sh",
+        "-c",
+        "du -sb /home/scanner/full.git | cut -f1; git --git-dir=/home/scanner/full.git -c safe.directory='*' rev-list --all --count"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/full-clone-info.out"
+    },
+    {
+      "tool": "betterleaks-history",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "betterleaks",
+        "git",
+        "/home/scanner/full.git",
+        "--log-opts=--all",
+        "--report-format",
+        "json",
+        "--report-path",
+        "/dev/stdout",
+        "--redact",
+        "--no-banner",
+        "--exit-code",
+        "0",
+        "--ignore-gitleaks-allow",
+        "--log-level",
+        "error"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/betterleaks-history.out"
+    },
+    {
+      "tool": "betterleaks-tree",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "betterleaks",
+        "dir",
+        "/src",
+        "--report-format",
+        "json",
+        "--report-path",
+        "/dev/stdout",
+        "--redact",
+        "--no-banner",
+        "--exit-code",
+        "0",
+        "--ignore-gitleaks-allow",
+        "--log-level",
+        "error"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/betterleaks-tree.out"
+    },
+    {
+      "tool": "sigverify",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "python",
+        "-I",
+        "/inner/sigverify.py"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/sigverify.out"
+    },
+    {
+      "tool": "syft-source",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "syft",
+        "scan",
+        "dir:/scan",
+        "-q",
+        "--exclude",
+        "./**/.git/**",
+        "-o",
+        "cyclonedx-json=/out/source.cdx.json",
+        "-o",
+        "syft-json=/out/source.syft.json"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/syft-source.out"
+    },
+    {
+      "tool": "grype-db-update",
+      "image": "tools",
+      "network": "egress",
+      "command": [
+        "grype",
+        "db",
+        "update"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/grype-db-update.out"
+    },
+    {
+      "tool": "grype-source",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "grype",
+        "sbom:/sbom/source.syft.json",
+        "-o",
+        "json",
+        "-q"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/grype-source.out"
+    },
+    {
+      "tool": "govulncheck-0",
+      "image": "go",
+      "network": "egress",
+      "command": [
+        "govulncheck",
+        "-format",
+        "json",
+        "./..."
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/govulncheck-0.out"
+    },
+    {
+      "tool": "malcontent-src",
+      "image": "malcontent",
+      "network": "none",
+      "command": [
+        "--format",
+        "json",
+        "--min-risk",
+        "medium",
+        "analyze",
+        "/src"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/malcontent-src.out"
+    },
+    {
+      "tool": "capa-0",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "capa",
+        "-j",
+        "/src/bin/tool"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/capa-0.out"
+    },
+    {
+      "tool": "guarddog-src-npm",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "guarddog",
+        "npm",
+        "scan",
+        "/src",
+        "--output-format",
+        "json"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/guarddog-src-npm.out"
+    },
+    {
+      "tool": "guarddog-src-go",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "guarddog",
+        "go",
+        "scan",
+        "/src",
+        "--output-format",
+        "json"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/guarddog-src-go.out"
+    },
+    {
+      "tool": "zizmor",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "zizmor",
+        "--offline",
+        "--no-config",
+        "--no-ignores",
+        "--persona",
+        "auditor",
+        "--format",
+        "json",
+        "/src"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/zizmor.out"
+    },
+    {
+      "tool": "poutine",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "sh",
+        "-c",
+        ": > /tmp/poutine.yml; poutine analyze_local /src --config /tmp/poutine.yml --format json --quiet --disable-version-check"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/poutine.out"
+    },
+    {
+      "tool": "opengrep",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "opengrep",
+        "scan",
+        "--config",
+        "/opt/opengrep-rules/python",
+        "--json",
+        "--disable-nosem",
+        "--x-ignore-semgrepignore-files",
+        "--severity",
+        "ERROR",
+        "--severity",
+        "WARNING",
+        "--timeout",
+        "30",
+        "--max-target-bytes",
+        "2000000",
+        "-j",
+        "2",
+        "--exclude",
+        "test",
+        "--exclude",
+        "tests",
+        "--exclude",
+        "__tests__",
+        "--exclude",
+        "fixtures",
+        "--exclude",
+        "fixture",
+        "--exclude",
+        "testdata",
+        "--exclude",
+        "examples",
+        "--exclude",
+        "example",
+        "--exclude",
+        "node_modules",
+        "--exclude",
+        "vendor",
+        "/src"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/opengrep.out"
+    },
+    {
+      "tool": "scancode",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "scancode",
+        "--license",
+        "--copyright",
+        "--info",
+        "--classify",
+        "--summary",
+        "--license-clarity-score",
+        "-n",
+        "2",
+        "--timeout",
+        "120",
+        "--ignore",
+        "*/node_modules/*",
+        "--ignore",
+        "*/.git/*",
+        "--ignore",
+        "*/vendor/*",
+        "--json",
+        "/out/scancode.json",
+        "/src"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/scancode.out"
+    },
+    {
+      "tool": "scc",
+      "image": "tools",
+      "network": "none",
+      "command": [
+        "scc",
+        "--format",
+        "json",
+        "--no-cocomo",
+        "--exclude-dir",
+        ".git,node_modules,vendor",
+        "/src"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/scc.out"
+    }
+  ],
+  "notes": "Every tool ran in a fresh read-only, capability-free container as an unprivileged user; network was off unless the tool needed its own data, and then limited to an allowlist. Project suppression files and inline ignore comments were disabled."
+}

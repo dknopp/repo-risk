@@ -1,0 +1,109 @@
+{
+  "mode": "deep",
+  "engine": {
+    "ok": true,
+    "engine": "podman",
+    "path": "podman",
+    "version": "test",
+    "arch": "amd64"
+  },
+  "status": "ok",
+  "items": [
+    {
+      "kind": "project_lock",
+      "ecosystem": "npm",
+      "manifest_dir": ".",
+      "status": "ok",
+      "egress": {
+        "allowed_hosts": {},
+        "denied": [],
+        "errors": []
+      },
+      "stderr_tail": "",
+      "lockfile": "resolved/npm/root/package-lock.json"
+    },
+    {
+      "kind": "project_lock",
+      "ecosystem": "Go",
+      "manifest": "go.mod",
+      "status": "ok",
+      "egress": {
+        "allowed_hosts": {},
+        "denied": [],
+        "errors": []
+      },
+      "stderr_tail": "",
+      "modules": 2,
+      "module_cache_volume": "vol:rr-RUNID-gomod"
+    }
+  ],
+  "dependency_count": 2,
+  "dependencies": [
+    {
+      "ecosystem": "Go",
+      "name": "github.com/a/b",
+      "version": "1.2.3",
+      "sources": [
+        "resolved/go/root"
+      ],
+      "direct": null,
+      "dev_only": false,
+      "in_test_dir": false,
+      "resolution": "go list -m"
+    },
+    {
+      "ecosystem": "Go",
+      "name": "golang.org/x/text",
+      "version": "0.3.0",
+      "sources": [
+        "resolved/go/root"
+      ],
+      "direct": true,
+      "dev_only": false,
+      "in_test_dir": false,
+      "resolution": "go list -m"
+    }
+  ],
+  "lockfiles": [
+    "resolved/npm/root/package-lock.json"
+  ],
+  "osv_scanner": {
+    "status": "skipped",
+    "reason": "no lockfiles"
+  },
+  "non_registry_sources": [],
+  "egress_denied": [],
+  "sandbox_runs": [
+    {
+      "tool": "npm-lock-root",
+      "image": "node",
+      "network": "egress",
+      "command": [
+        "sh",
+        "-c",
+        "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org/ --cache /tmp/npm-cache --userconfig /dev/null 1>&2"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/npm-lock-root.out"
+    },
+    {
+      "tool": "go-mod-root",
+      "image": "go",
+      "network": "egress",
+      "command": [
+        "sh",
+        "-c",
+        "go mod download all 1>&2; go list -m -json all"
+      ],
+      "status": "ok",
+      "exit_code": 0,
+      "stderr_tail": "",
+      "seconds": 0.0,
+      "output": "data/deep_raw/go-mod-root.out"
+    }
+  ],
+  "notes": "Resolved in hardened containers from manifest-only copies; no install scripts or builds were run. Consumer trees are the published package's own dependency tree as an end user installs it."
+}
