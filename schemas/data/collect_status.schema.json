@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/collect_status.schema.json",
+  "title": "data/collect_status.json: what collect.py ran",
+  "type": "object",
+  "required": [
+    "mode",
+    "collectors",
+    "failed"
+  ],
+  "properties": {
+    "mode": {
+      "type": "object",
+      "required": [
+        "mode",
+        "requested"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "lite",
+            "deep",
+            "required_missing"
+          ]
+        },
+        "requested": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "deep",
+            "lite"
+          ]
+        },
+        "engine": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "engine_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "deep_unavailable": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "collectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "collector",
+          "status",
+          "seconds",
+          "log",
+          "tail"
+        ],
+        "properties": {
+          "collector": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "../common/status.schema.json"
+          },
+          "seconds": {
+            "type": "number"
+          },
+          "log": {
+            "type": "string"
+          },
+          "tail": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "failed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "started": {
+      "type": "string"
+    },
+    "finished": {
+      "type": "string"
+    },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

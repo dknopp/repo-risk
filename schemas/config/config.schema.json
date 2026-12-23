@@ -1,0 +1,432 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/config/config.schema.json",
+  "title": "config/default-config.json and ~/.repo-risk/config.json",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "deep",
+        "lite"
+      ]
+    },
+    "deep": {
+      "type": "object",
+      "properties": {
+        "engine": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "podman",
+            "docker"
+          ]
+        },
+        "cache_dir": {
+          "type": "string"
+        },
+        "memory": {
+          "type": "string"
+        },
+        "cpus": {
+          "type": "number"
+        },
+        "pids_limit": {
+          "type": "integer"
+        },
+        "tmpfs_size": {
+          "type": "string"
+        },
+        "resolve_timeout_seconds": {
+          "type": "integer"
+        },
+        "tool_timeout_seconds": {
+          "type": "integer"
+        },
+        "clone_timeout_seconds": {
+          "type": "integer"
+        },
+        "scancode_timeout_seconds": {
+          "type": "integer"
+        },
+        "guarddog_verify_timeout_seconds": {
+          "type": "integer"
+        },
+        "max_manifests_per_ecosystem": {
+          "type": "integer"
+        },
+        "max_sigverify_commits": {
+          "type": "integer"
+        },
+        "max_capa_binaries": {
+          "type": "integer"
+        },
+        "consumer_trees": {
+          "type": "boolean"
+        },
+        "guarddog_verify_consumer_tree": {
+          "type": "boolean"
+        },
+        "guarddog_whois": {
+          "type": "boolean"
+        },
+        "tools": {
+          "type": "object",
+          "properties": {
+            "full_clone": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "betterleaks": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "sigverify": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "syft": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "grype": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "govulncheck": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "malcontent": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "capa": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "guarddog": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "zizmor": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "poutine": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "opengrep": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "scancode": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "scc": {
+              "type": "string",
+              "enum": [
+                "on",
+                "off"
+              ]
+            }
+          },
+          "patternProperties": {
+            "^_": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "max_attestation_files": {
+          "type": "integer"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "forensics_engine": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "native",
+        "repo-forensics"
+      ]
+    },
+    "repo_forensics": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "timeout_seconds": {
+          "type": "integer"
+        },
+        "show_license_notice": {
+          "type": "boolean"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "workdir": {
+      "type": "string"
+    },
+    "output_dir": {
+      "type": "string"
+    },
+    "acquire": {
+      "type": "object",
+      "properties": {
+        "max_archive_mb": {
+          "type": "integer"
+        },
+        "max_artifact_mb": {
+          "type": "integer"
+        },
+        "history_clone": {
+          "type": "boolean"
+        },
+        "history_clone_timeout_seconds": {
+          "type": "integer"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "max_commits": {
+          "type": "integer"
+        },
+        "days": {
+          "type": "integer"
+        },
+        "max_diffs": {
+          "type": "integer"
+        },
+        "max_diff_kb": {
+          "type": "integer"
+        },
+        "max_tags": {
+          "type": "integer"
+        },
+        "software_heritage": {
+          "type": "boolean"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "contributors": {
+      "type": "object",
+      "properties": {
+        "max_profiles": {
+          "type": "integer"
+        },
+        "web_search": {
+          "type": "boolean"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reputation": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "hacker_news": {
+          "type": "boolean"
+        },
+        "stack_exchange": {
+          "type": "boolean"
+        },
+        "github_issue_search": {
+          "type": "boolean"
+        },
+        "agent_web_search": {
+          "type": "boolean"
+        },
+        "reddit_via_web_search": {
+          "type": "boolean"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "intel": {
+      "type": "object",
+      "properties": {
+        "max_vuln_details": {
+          "type": "integer"
+        },
+        "epss": {
+          "type": "boolean"
+        },
+        "kev": {
+          "type": "boolean"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "licenses": {
+      "type": "object",
+      "properties": {
+        "max_dependency_lookups": {
+          "type": "integer"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scanners": {
+      "type": "object",
+      "properties": {
+        "malcontent": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ]
+        },
+        "secrets": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "on",
+            "off"
+          ]
+        },
+        "timeout_seconds": {
+          "type": "integer"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "keys_env": {
+      "type": "object",
+      "properties": {
+        "github": {
+          "type": "string"
+        },
+        "socket": {
+          "type": "string"
+        },
+        "nvd": {
+          "type": "string"
+        },
+        "brave": {
+          "type": "string"
+        }
+      },
+      "patternProperties": {
+        "^_": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "use_gh_cli_token": {
+      "type": "boolean"
+    },
+    "osv_scanner_timeout_seconds": {
+      "type": "integer"
+    }
+  },
+  "patternProperties": {
+    "^_": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

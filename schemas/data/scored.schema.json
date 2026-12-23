@@ -1,0 +1,313 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/scored.schema.json",
+  "title": "data/scored.json: the scorer's output",
+  "type": "object",
+  "required": [
+    "generated_at",
+    "target",
+    "overall",
+    "license_verdict",
+    "requirements",
+    "findings",
+    "hard_gate_candidates",
+    "injection_attempts",
+    "unassessable",
+    "coverage"
+  ],
+  "properties": {
+    "generated_at": {
+      "type": "string"
+    },
+    "target": {
+      "type": "object"
+    },
+    "overall": {
+      "type": "object",
+      "required": [
+        "rating",
+        "score",
+        "confidence",
+        "hard_gates"
+      ],
+      "properties": {
+        "rating": {
+          "type": "string",
+          "enum": [
+            "Low",
+            "Moderate",
+            "Elevated",
+            "High",
+            "High (Block)"
+          ]
+        },
+        "score": {
+          "type": "number"
+        },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "High",
+            "Medium",
+            "Low"
+          ]
+        },
+        "hard_gates": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "license_verdict": {
+      "type": "object",
+      "required": [
+        "verdict"
+      ],
+      "properties": {
+        "project_license": {},
+        "project_category": {},
+        "verdict": {
+          "type": "string"
+        },
+        "runtime_dependency_concerns": {
+          "type": "object"
+        },
+        "unknown_runtime_dependency_licenses": {},
+        "agent_findings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "requirements": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^R[1-8]$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "score",
+          "rating",
+          "status",
+          "flagged_findings",
+          "top_finding"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "rating": {
+            "type": "string",
+            "enum": [
+              "Low",
+              "Moderate",
+              "Elevated",
+              "High",
+              "Unassessable"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "flagged",
+              "clean",
+              "unassessable"
+            ]
+          },
+          "flagged_findings": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "top_finding": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "checkpoint",
+          "requirement",
+          "title",
+          "severity",
+          "confidence",
+          "status",
+          "evidence"
+        ],
+        "properties": {
+          "id": {},
+          "checkpoint": {
+            "type": "string"
+          },
+          "requirement": {
+            "type": "string",
+            "pattern": "^R[1-8]$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low",
+              "info"
+            ]
+          },
+          "confidence": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "flagged",
+              "clean",
+              "unassessable"
+            ]
+          },
+          "hard_gate": {},
+          "hard_gate_candidate": {},
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "verified": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "recommendation": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "hard_gate_candidates": {
+      "type": "array",
+      "items": {}
+    },
+    "injection_attempts": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "unassessable": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "failed_collectors",
+        "missing_scanners",
+        "checkpoint_problems",
+        "repo_forensics"
+      ],
+      "properties": {
+        "mode": {},
+        "deep_unavailable": {},
+        "deep_tools_run": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deep_tool_runs_not_ok": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deep_errors": {
+          "type": "array",
+          "items": {}
+        },
+        "resolved_items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "egress_denied": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "container_engine": {},
+        "failed_collectors": {
+          "type": "array",
+          "items": {}
+        },
+        "missing_scanners": {
+          "type": "array",
+          "items": {}
+        },
+        "checkpoint_problems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "invalid_data_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "repo_forensics": {
+          "type": "object",
+          "properties": {
+            "status": {},
+            "mode": {},
+            "license_notice": {}
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

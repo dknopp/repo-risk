@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/config/host-tools.schema.json",
+  "title": "config/host-tools.json: the pinned host binaries",
+  "type": "object",
+  "required": [
+    "tools"
+  ],
+  "properties": {
+    "_comment": {
+      "type": "string"
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "version",
+          "license",
+          "source",
+          "reviewed",
+          "platforms"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "reviewed": {
+            "type": "string"
+          },
+          "platforms": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^(windows|linux|darwin)-(amd64|arm64)$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "required": [
+                "url",
+                "sha256",
+                "size"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "size": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
