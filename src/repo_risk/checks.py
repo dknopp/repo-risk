@@ -14,7 +14,8 @@ from repo_risk.tools import Results, RunContext, SelfDefinedTool, Tool
 class Check(StrEnum):
     """Every check migrated to the Tool interface, by name.
 
-    A value is the name of the check's data/<value>.json and of its scripts/<value>.py entry point.
+    A value is the name of the check's data/<value>.json and, unless SCRIPT_NAMES says otherwise, of its
+    scripts/<value>.py entry point.
     Checks are added here as they migrate (#5 to #9); until then scripts/collect.py still runs them.
     """
 
@@ -25,8 +26,16 @@ REGISTRY: dict[Check, Tool] = {
     Check.WORKFLOWS: WorkflowsTool(),
 }
 
+# checks whose scripts/<name>.py differs from the data file name
+SCRIPT_NAMES: dict[Check, str] = {}
+
 # Self-defined checks no registered decision allows yet, kept for the user's check review
 PENDING_REVIEW: frozenset[Check] = frozenset()
+
+
+def script_name(check: Check) -> str:
+    """The scripts/<name>.py that runs the check, when that differs from the data file name."""
+    return SCRIPT_NAMES.get(check, check.value)
 
 
 def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:

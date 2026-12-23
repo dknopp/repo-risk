@@ -21,3 +21,4 @@ class License(StrEnum):
     GPL_3_0_ONLY = "GPL-3.0-only"
     AGPL_3_0_ONLY = "AGPL-3.0-only"
     CC_BY_4_0 = "CC-BY-4.0"
+    POLYFORM_NONCOMMERCIAL_1_0_0 = "PolyForm-Noncommercial-1.0.0"

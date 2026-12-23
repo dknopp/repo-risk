@@ -14,9 +14,14 @@ from repo_risk.checks import (
     decision_violations,
     pending_review,
     run_check,
+    script_name,
 )
 from repo_risk.core import PLUGIN_ROOT, Run
-from repo_risk.tools import ExternalTool, Mode, Results, RunContext, SelfDefinedTool
+from repo_risk.tools import ExternalTool, Mode, Results, RunContext, SelfDefinedTool, ToolGroup
+from repo_risk.tools.sources import SourceKind
+
+# the only tools allowed to be unpinned, as before they migrated; anything else must be pinned
+UNPINNED_TOOLS = {"malcontent-src", "malcontent-artifacts", "secrets-leaks", "secrets-trufflehog", "repo_forensics"}
 
 
 class StubSelfDefined(SelfDefinedTool):
@@ -47,7 +52,7 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(set(REGISTRY), set(Check))
         for check, tool in REGISTRY.items():
             self.assertEqual(tool.name, check.value)
-            self.assertIsInstance(tool, ExternalTool | SelfDefinedTool, check)
+            self.assertIsInstance(tool, ExternalTool | SelfDefinedTool | ToolGroup, check)
 
     def test_decisions(self):
         """Every self-defined check names a decision or is pending review, with no stale pending entries."""
@@ -67,23 +72,36 @@ class RegistryTests(unittest.TestCase):
                 self.assertTrue((PLUGIN_ROOT / tool.decision.split("#", 1)[0]).is_file(), check)
 
     def test_external_tools_pinned(self):
-        """Every external tool has a license and a pinned version."""
-        for check, tool in REGISTRY.items():
+        """Every external tool, grouped ones too, has a license and, unless listed as unpinned, a pinned version."""
+        tools = [
+            member for tool in REGISTRY.values() for member in (tool.members if isinstance(tool, ToolGroup) else [tool])
+        ]
+        for tool in tools:
             if isinstance(tool, ExternalTool):
-                self.assertIsNotNone(tool.license, check)
-                self.assertIsNotNone(tool.pinned_version, check)
+                self.assertIsNotNone(tool.license, tool.name)
+                if tool.source.kind is SourceKind.USER_INSTALLED:
+                    self.assertIn(tool.name, UNPINNED_TOOLS)
+                else:
+                    self.assertIsNotNone(tool.pinned_version, tool.name)
+
+    def test_group_members(self):
+        """Every member of a group is an external tool in the group's mode."""
+        for check, tool in REGISTRY.items():
+            if isinstance(tool, ToolGroup):
+                for member in tool.members:
+                    self.assertIsInstance(member, ExternalTool, check)
+                    self.assertEqual(member.mode, tool.mode, check)
 
     def test_workflows_is_lite(self):
         """The workflows check runs in lite mode."""
         self.assertEqual(REGISTRY[Check.WORKFLOWS].mode, Mode.LITE)
 
     def test_entry_points(self):
-        """Every check has a scripts/<check>.py or scripts/<check>/__main__.py entry point."""
+        """Every check has a scripts/<name>.py or scripts/<name>/__main__.py entry point."""
         scripts = PLUGIN_ROOT / "scripts"
         for check in Check:
-            self.assertTrue(
-                (scripts / f"{check}.py").is_file() or (scripts / str(check) / "__main__.py").is_file(), check
-            )
+            name = script_name(check)
+            self.assertTrue((scripts / f"{name}.py").is_file() or (scripts / name / "__main__.py").is_file(), check)
 
 
 class DecisionViolationTests(unittest.TestCase):
