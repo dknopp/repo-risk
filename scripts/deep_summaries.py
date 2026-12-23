@@ -13,11 +13,12 @@ from typing import Any
 
 from common import Status
 
+from repo_risk.source.workflows.zizmor_report import ZIZMOR_SEVERITY_ORDER, summarise_zizmor  # noqa: F401 - re-exported for deep_code
+
 # malcontent risk scores: 2 = medium, 3 = high or critical
 MEDIUM_RISK_SCORE = 2
 HIGH_RISK_SCORE = 3
 GRYPE_SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Negligible": 4, "Unknown": 5}
-ZIZMOR_SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2, "Informational": 3, "Unknown": 4}
 LEAK_FIELDS = ("RuleID", "File", "StartLine", "Commit", "Date", "Author", "Description", "Entropy")
 
 
@@ -298,37 +299,6 @@ def summarise_guarddog(report: Any, whois: bool = False) -> dict:
     if report.get("errors"):
         out["errors"] = {rule: str(error)[:200] for rule, error in list(report["errors"].items())[:10]}
     return out
-
-
-def summarise_zizmor(report: Any) -> dict:
-    """zizmor findings with file and line, most severe first."""
-    items = report if isinstance(report, list) else (report or {}).get("findings") or []
-    out = []
-    for finding in items:
-        if not isinstance(finding, dict):
-            continue
-        location = (finding.get("locations") or [{}])[0] or {}
-        symbolic = location.get("symbolic") or {}
-        local_key = (symbolic.get("key") or {}).get("Local") or {}
-        file_key = local_key.get("given_path") or local_key.get("verbatim_path") or str(symbolic.get("key"))[:120]
-        concrete = (location.get("concrete") or {}).get("location") or {}
-        determinations = finding.get("determinations") or {}
-        out.append(
-            {
-                "ident": finding.get("ident"),
-                "severity": determinations.get("severity"),
-                "confidence": determinations.get("confidence"),
-                "desc": finding.get("desc"),
-                "file": file_key.removeprefix("/src/"),
-                "line": ((concrete.get("start_point") or {}).get("row") or 0) + 1,
-            }
-        )
-    out.sort(key=lambda finding: ZIZMOR_SEVERITY_ORDER.get(finding["severity"], 5))
-    return {
-        "finding_count": len(out),
-        "by_severity": dict(Counter(finding["severity"] for finding in out)),
-        "findings": out[:200],
-    }
 
 
 def summarise_poutine(report: Any) -> dict:
