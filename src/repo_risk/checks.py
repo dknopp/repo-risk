@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from repo_risk.core import Run, load_config
+from repo_risk.history.tool import HistoryTool
 from repo_risk.source.forensics import RepoForensicsTool
 from repo_risk.source.inventory import InventoryTool
 from repo_risk.source.scanners import ScannersTool
@@ -22,6 +23,7 @@ class Check(StrEnum):
     Checks are added here as they migrate (#5 to #9); until then scripts/collect.py still runs them.
     """
 
+    HISTORY = "history"
     WORKFLOWS = "workflows"
     INVENTORY = "inventory"
     SCANNERS = "scanners"
@@ -29,6 +31,7 @@ class Check(StrEnum):
 
 
 REGISTRY: dict[Check, Tool] = {
+    Check.HISTORY: HistoryTool(),
     Check.WORKFLOWS: WorkflowsTool(),
     Check.INVENTORY: InventoryTool(),
     Check.SCANNERS: ScannersTool(),
@@ -39,7 +42,9 @@ REGISTRY: dict[Check, Tool] = {
 SCRIPT_NAMES: dict[Check, str] = {Check.REPO_FORENSICS: "forensics_adapter"}
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
-PENDING_REVIEW: frozenset[Check] = frozenset({Check.INVENTORY})
+# history: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
+# inventory: "Proposed: replace with YARA-X" there; no registered decision yet
+PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.INVENTORY})
 
 
 def script_name(check: Check) -> str:

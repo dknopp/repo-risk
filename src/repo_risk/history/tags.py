@@ -1,4 +1,4 @@
-"""Tag forensics for history.py: tags on no branch, and tags or history rewritten since Software
+"""Tag forensics for the history check: tags on no branch, and tags or history rewritten since Software
 Heritage archived the repository. Read-only git commands against the bare clone."""
 
 from __future__ import annotations
@@ -6,18 +6,17 @@ from __future__ import annotations
 import subprocess
 import urllib.parse
 
-from common import Run, git, hardened_git_env, hardened_git_flags, http_request, parse_time
-
-FS = "\x1f"
-SWH = "https://archive.softwareheritage.org/api/1"
-TAG_FIELDS = 7
-# An older snapshot is one at least this many days before the newest
-OLD_SNAPSHOT_DAYS = 180
-SWH_PAGE_SIZE = 100
-SWH_MAX_VISITS = 40
-# `git merge-base --is-ancestor` exits 1 when the commit is not an ancestor
-NOT_ANCESTOR = 1
-TAG_PREFIX = "refs/tags/"
+from repo_risk.core import Run, git, hardened_git_env, hardened_git_flags, http_request, parse_time
+from repo_risk.history.constants import (
+    FS,
+    NOT_ANCESTOR,
+    OLD_SNAPSHOT_DAYS,
+    SWH,
+    SWH_MAX_VISITS,
+    SWH_PAGE_SIZE,
+    TAG_FIELDS,
+    TAG_PREFIX,
+)
 
 
 def tags_analysis(run: Run, max_tags: int) -> list[dict]:
