@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/licenses.schema.json",
+  "title": "data/licenses.json: project and dependency licenses",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    }
+  ],
+  "required": [
+    "project",
+    "dependency_category_counts",
+    "runtime_dependency_category_counts",
+    "attention",
+    "not_looked_up",
+    "dependencies",
+    "category_meaning",
+    "notes"
+  ],
+  "properties": {
+    "project": {
+      "type": "object",
+      "required": [
+        "spdx",
+        "category",
+        "commercial_note",
+        "github_detected",
+        "license_files",
+        "published_package_licenses",
+        "signals"
+      ],
+      "properties": {
+        "spdx": {
+          "$ref": "#/$defs/nstr"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "commercial_note": {
+          "type": "string"
+        },
+        "github_detected": {
+          "$ref": "#/$defs/nstr"
+        },
+        "license_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "detected",
+              "top_level"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "detected": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 4
+              },
+              "top_level": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 40
+        },
+        "published_package_licenses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "package",
+              "ecosystem",
+              "licenses"
+            ],
+            "properties": {
+              "package": {
+                "type": "string"
+              },
+              "ecosystem": {
+                "type": "string"
+              },
+              "licenses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "dependency_category_counts": {
+      "$ref": "#/$defs/counts"
+    },
+    "runtime_dependency_category_counts": {
+      "$ref": "#/$defs/counts"
+    },
+    "attention": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      },
+      "maxItems": 400
+    },
+    "not_looked_up": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dependency"
+      },
+      "maxItems": 3000
+    },
+    "category_meaning": {
+      "type": "object",
+      "required": [
+        "permissive",
+        "weak_copyleft",
+        "strong_copyleft",
+        "network_copyleft",
+        "source_available",
+        "non_commercial",
+        "unknown"
+      ],
+      "properties": {
+        "permissive": {
+          "type": "string"
+        },
+        "weak_copyleft": {
+          "type": "string"
+        },
+        "strong_copyleft": {
+          "type": "string"
+        },
+        "network_copyleft": {
+          "type": "string"
+        },
+        "source_available": {
+          "type": "string"
+        },
+        "non_commercial": {
+          "type": "string"
+        },
+        "unknown": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "nstr": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nbool": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "category": {
+      "enum": [
+        "permissive",
+        "weak_copyleft",
+        "strong_copyleft",
+        "network_copyleft",
+        "source_available",
+        "non_commercial",
+        "unknown"
+      ]
+    },
+    "dependency": {
+      "type": "object",
+      "required": [
+        "ecosystem",
+        "name",
+        "version",
+        "license",
+        "category",
+        "direct",
+        "dev_only",
+        "origin",
+        "looked_up"
+      ],
+      "properties": {
+        "ecosystem": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "$ref": "#/$defs/nstr"
+        },
+        "license": {
+          "$ref": "#/$defs/nstr"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "direct": {
+          "$ref": "#/$defs/nbool"
+        },
+        "dev_only": {
+          "$ref": "#/$defs/nbool"
+        },
+        "origin": {
+          "$ref": "#/$defs/nstr"
+        },
+        "looked_up": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/category"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

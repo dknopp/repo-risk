@@ -8,6 +8,7 @@ from typing import Any
 
 from repo_risk.core import Run, load_config
 from repo_risk.history.tool import HistoryTool
+from repo_risk.licenses.tool import LicensesTool
 from repo_risk.project.contributors.tool import ContributorsTool
 from repo_risk.project.health.tool import HealthTool
 from repo_risk.project.reputation.tool import ReputationTool
@@ -27,6 +28,7 @@ class Check(StrEnum):
     HEALTH = "health"
     REPUTATION = "reputation"
     CONTRIBUTORS = "contributors"
+    LICENSES = "licenses"
 
 
 REGISTRY: dict[Check, Tool] = {
@@ -35,6 +37,7 @@ REGISTRY: dict[Check, Tool] = {
     Check.HEALTH: HealthTool(),
     Check.REPUTATION: ReputationTool(),
     Check.CONTRIBUTORS: ContributorsTool(),
+    Check.LICENSES: LicensesTool(),
 }
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
@@ -42,7 +45,10 @@ REGISTRY: dict[Check, Tool] = {
 # health: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
 # reputation: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
 # contributors: "Proposed keep" in docs/checks-review.md (packages, reputation, contributors row)
-PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.HEALTH, Check.REPUTATION, Check.CONTRIBUTORS})
+# licenses: "Proposed" replace (osv-scanner --licenses + ScanCode LicenseDB) in docs/checks-review.md; not decided
+PENDING_REVIEW: frozenset[Check] = frozenset(
+    {Check.HISTORY, Check.HEALTH, Check.REPUTATION, Check.CONTRIBUTORS, Check.LICENSES}
+)
 
 
 def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:
