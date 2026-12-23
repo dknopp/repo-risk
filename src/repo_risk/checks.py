@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from repo_risk.core import Run, load_config
+from repo_risk.deep.resolve.resolver import ResolveTool
 from repo_risk.deep.scan.code import CiStep, OpengrepStep, ScancodeStep, SccStep
 from repo_risk.deep.scan.collector import DeepScanTool
 from repo_risk.deep.scan.history import BetterleaksStep, FullCloneStep, SigverifyStep
@@ -26,6 +27,7 @@ class Check(StrEnum):
 
     HISTORY = "history"
     WORKFLOWS = "workflows"
+    RESOLVE = "resolve"
     DEEP_SCAN = "deep_scan"
 
 
@@ -67,13 +69,16 @@ DEEP_STEPS: dict[DeepStep, Tool] = {
 REGISTRY: dict[Check, Tool] = {
     Check.HISTORY: HistoryTool(),
     Check.WORKFLOWS: WorkflowsTool(),
+    Check.RESOLVE: ResolveTool(),
     Check.DEEP_SCAN: DeepScanTool(DEEP_STEPS),
 }
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
 # history: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
-# deep_scan and sigverify: repo-risk's own orchestration and signature check, only "Proposed" there
-PENDING_REVIEW: frozenset[Check | DeepStep] = frozenset({Check.HISTORY, Check.DEEP_SCAN, DeepStep.SIGVERIFY})
+# resolve, deep_scan and sigverify: repo-risk's own orchestration and signature check, only "Proposed" there
+PENDING_REVIEW: frozenset[Check | DeepStep] = frozenset(
+    {Check.HISTORY, Check.RESOLVE, Check.DEEP_SCAN, DeepStep.SIGVERIFY}
+)
 
 
 def all_tools() -> dict[Check | DeepStep, Tool]:

@@ -14,29 +14,17 @@ import urllib.parse
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from common import Status, download, http_request, safe_call
-from sandbox import CONTAINER_DIR
+from repo_risk.core import Status, download, http_request, safe_call
+from repo_risk.deep.resolve.constants import (
+    NPM_CONSUMER_COMMAND,
+    PY_CONSUMER_COMMAND,
+    SAFE_FILENAME,
+    WHEEL_META_COMMAND,
+)
+from repo_risk.deep.sandbox.images import CONTAINER_DIR
 
 if TYPE_CHECKING:
-    from resolve import Resolver
-
-NPM_REGISTRY = "--registry=https://registry.npmjs.org/"
-NPM_CONSUMER_COMMAND = (
-    f"npm install --ignore-scripts --no-bin-links --no-audit --no-fund --omit=dev {NPM_REGISTRY} "
-    f"--cache /tmp/npm-cache --userconfig /dev/null 1>&2 && npm audit signatures --json {NPM_REGISTRY} "
-    "--cache /tmp/npm-cache --userconfig /dev/null; true"
-)
-PY_CONSUMER_COMMAND = (
-    "uv pip compile --no-config --no-build --index-url https://pypi.org/simple "
-    "--cache-dir /tmp/uv -o /w/resolved.txt req.in 1>&2 && "
-    "python -m pip download --only-binary=:all: --no-deps --no-cache-dir -q "
-    "--index-url https://pypi.org/simple -d /tmp/wheels -r /w/resolved.txt 1>&2 && cp /tmp/wheels/* /w/wheels/"
-)
-WHEEL_META_COMMAND = (
-    "python -I /inner/wheel_meta.py /w/wheels /tmp/site && "
-    "mkdir -p /w/site-packages && cp -r /tmp/site/. /w/site-packages/"
-)
-SAFE_FILENAME = re.compile(r"[A-Za-z0-9._+-]+")
+    from repo_risk.deep.resolve.resolver import Resolver
 
 
 def _labelled_work(resolver: Resolver, package: dict, kind: str) -> tuple[str, str, str, Path] | None:

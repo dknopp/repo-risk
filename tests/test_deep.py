@@ -18,10 +18,10 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import common  # noqa: E402
-import resolve  # noqa: E402
-import resolve_consumers  # noqa: E402
 import score  # noqa: E402
 
+from repo_risk.deep.resolve import constants as resolve_constants  # noqa: E402
+from repo_risk.deep.resolve import consumers, resolver  # noqa: E402
 from repo_risk.deep.sandbox import egress as egress_module  # noqa: E402
 from repo_risk.deep.sandbox import engine as engine_module  # noqa: E402
 from repo_risk.deep.sandbox import images as images_module  # noqa: E402
@@ -104,16 +104,16 @@ class ResolveHelperTests(unittest.TestCase):
     def test_lock_above(self):
         """A lockfile in a parent directory is found."""
         files = {"package-lock.json", "packages/a/package.json"}
-        self.assertTrue(resolve._has_lock_above(files, "packages/a", resolve.NPM_LOCKS))
-        self.assertFalse(resolve._has_lock_above({"x/package.json"}, "x", resolve.NPM_LOCKS))
+        self.assertTrue(resolver._has_lock_above(files, "packages/a", resolve_constants.NPM_LOCKS))
+        self.assertFalse(resolver._has_lock_above({"x/package.json"}, "x", resolve_constants.NPM_LOCKS))
 
     def test_npm_signature_summary(self):
         """npm audit signatures output is summarised."""
-        summary = resolve_consumers.summarise_npm_signatures(
+        summary = consumers.summarise_npm_signatures(
             {"invalid": [{"name": "a", "version": "1", "code": "EINTEGRITY"}], "missing": []}
         )
         self.assertEqual(summary["invalid_signatures"][0]["name"], "a")
-        self.assertEqual(resolve_consumers.summarise_npm_signatures({"error": {"code": "E"}})["status"], "error")
+        self.assertEqual(consumers.summarise_npm_signatures({"error": {"code": "E"}})["status"], "error")
 
 
 class SummariserTests(unittest.TestCase):
