@@ -3,9 +3,9 @@
 import sys
 from pathlib import Path
 
-# -I does not put the script's directory on sys.path: add scripts/ so `common` and this package import
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+# -I does not put the package on sys.path: add src/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "src"))
 
-from dependencies.collector import main  # noqa: E402
+from repo_risk.supply_chain.dependencies.cli import main  # noqa: E402
 
 main()

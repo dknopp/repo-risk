@@ -1,15 +1,22 @@
-"""Dependency inventory of a project: what it depends on, what it publishes, what runs at build time.
+"""Compatibility shim: the code lives in src/repo_risk/supply_chain/dependencies."""
 
-- sources.py:  open-source tools that list dependencies (osv-scanner today), behind InventorySource
-- readers.py:  one function per project-file type, for what no tool reports (own packages, build
-               hooks); register a new file type with @reads("<file name>")
-- collector.py: wires them together and writes data/dependencies.json
-"""
+from __future__ import annotations
 
-from .model import Inventory, PackageId, ProjectFacts, Sighting
-from .project_files import read_project_files
-from .readers import READERS, reads
-from .sources import InventorySource, OsvScanner
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "src"))
+from repo_risk.supply_chain.dependencies import (  # noqa: E402
+    READERS,
+    Inventory,
+    InventorySource,
+    OsvScanner,
+    PackageId,
+    ProjectFacts,
+    Sighting,
+    read_project_files,
+    reads,
+)
 
 __all__ = [
     "READERS",
