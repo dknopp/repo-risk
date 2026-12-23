@@ -11,14 +11,14 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-import report  # noqa: E402
-import score  # noqa: E402
 
 from repo_risk.checks import Check, run_check  # noqa: E402
 from repo_risk.core import Run, Status  # noqa: E402
 from repo_risk.core.validation import INVALID_SCHEMA, is_invalid_record, validate  # noqa: E402
+from repo_risk.pipeline import report  # noqa: E402
 from repo_risk.pipeline.cli import collect as collect_cli  # noqa: E402
 from repo_risk.pipeline.collect import stage_names  # noqa: E402
+from repo_risk.pipeline.score import score, scoring  # noqa: E402
 from repo_risk.tools import Mode, Results  # noqa: E402
 from repo_risk.tools.results import UNASSESSABLE  # noqa: E402
 
@@ -126,20 +126,20 @@ class ScoreValidationTests(RunDirTestCase):
             "code_malware",
             {"requirements_assessed": {"R3": "flagged"}, "findings": [FINDING | {"severity": "High"}]},
         )
-        scored = score.score(self.run_dir)
+        scored = score(self.run_dir)
         problem = next(line for line in scored["coverage"]["checkpoint_problems"] if line.startswith("code_malware"))
         self.assertIn("findings JSON does not match the schema (/findings/0/severity: enum (allowed:", problem)
         self.assertEqual(scored["requirements"]["R3"]["status"], "unassessable")
 
     def test_invalid_data_files_are_covered(self):
         """A quarantined data file is listed, costs confidence and is shown in the report."""
-        with mock.patch.object(score, "_confidence", wraps=score._confidence) as confidence:
-            score.score(self.run_dir)
+        with mock.patch.object(scoring, "_confidence", wraps=scoring._confidence) as confidence:
+            score(self.run_dir)
             (self.run_dir.data_dir / "intel.json").write_text("not json{", encoding="utf-8")
             record = {"status": "invalid", "validation": {}}
             self.run_dir.write("licenses.json", record)
             (self.run_dir.data_dir / "intel.json").write_text(json.dumps(record), encoding="utf-8")
-            scored = score.score(self.run_dir)
+            scored = score(self.run_dir)
         before, after = (call.args[1] for call in confidence.call_args_list)
         self.assertAlmostEqual(after - before, 0.1)
         self.assertEqual(scored["coverage"]["invalid_data_files"], ["intel.json", "licenses.json"])
@@ -165,7 +165,7 @@ class ScoreValidationTests(RunDirTestCase):
             {"status": "ok", "engine": {"engine": "podman", "version": "5", "arch": "amd64"}, "errors": ["e"]},
         ):
             self.run_dir.write("deep_scan.json", engine_record)
-            score.score(self.run_dir)
+            score(self.run_dir)
             self.assertFalse(is_invalid_record(self.run_dir.read("scored.json")))
 
 

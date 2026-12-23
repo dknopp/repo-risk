@@ -18,9 +18,9 @@ import common  # noqa: E402
 import extract  # noqa: E402
 import intel  # noqa: E402
 import licenses  # noqa: E402
-import score  # noqa: E402
 import workflows  # noqa: E402
 
+from repo_risk.pipeline.score import score, verify_evidence  # noqa: E402
 from repo_risk.resources.context import ValidationContext  # noqa: E402
 from repo_risk.resources.validators import validate_tool_json  # noqa: E402
 
@@ -218,17 +218,17 @@ class ScoreTests(unittest.TestCase):
 
     def test_evidence_verification(self):
         """File evidence must exist, stay inside the run and quote the cited line."""
-        ok = score.verify_evidence(
+        ok = verify_evidence(
             self.run, {"type": "file", "path": "src/a.js", "line_start": 2, "quote": "const x = evil();"}
         )
         self.assertTrue(ok["verified"])
-        bad_quote = score.verify_evidence(
+        bad_quote = verify_evidence(
             self.run, {"type": "file", "path": "src/a.js", "line_start": 2, "quote": "not there"}
         )
         self.assertFalse(bad_quote["verified"])
-        traversal = score.verify_evidence(self.run, {"type": "file", "path": "../../etc/passwd", "line_start": 1})
+        traversal = verify_evidence(self.run, {"type": "file", "path": "../../etc/passwd", "line_start": 1})
         self.assertFalse(traversal["verified"])
-        bad_line = score.verify_evidence(self.run, {"type": "file", "path": "src/a.js", "line_start": 99})
+        bad_line = verify_evidence(self.run, {"type": "file", "path": "src/a.js", "line_start": 99})
         self.assertFalse(bad_line["verified"])
 
     def _write(self, checkpoint, content):
@@ -273,7 +273,7 @@ class ScoreTests(unittest.TestCase):
                 }
             ),
         )
-        scored = score.score(self.run)
+        scored = score(self.run)
         self.assertEqual(scored["overall"]["hard_gates"], [])
         self.assertLessEqual(scored["requirements"]["R8"]["score"], 6.9)
         finding = next(entry for entry in scored["findings"] if entry["title"] == "fake gate")
@@ -285,7 +285,7 @@ class ScoreTests(unittest.TestCase):
         common.write_json(
             self.run.data_path("intel.json"), {"malware_hits": [{"source": "OSV", "id": "MAL-1", "package": "npm:x@1"}]}
         )
-        scored = score.score(self.run)
+        scored = score(self.run)
         self.assertEqual(scored["overall"]["rating"], "High (Block)")
 
     def test_verified_gate_accepted(self):
@@ -315,7 +315,7 @@ class ScoreTests(unittest.TestCase):
                 ],
             },
         )
-        scored = score.score(self.run)
+        scored = score(self.run)
         self.assertEqual(scored["overall"]["rating"], "High (Block)")
 
 

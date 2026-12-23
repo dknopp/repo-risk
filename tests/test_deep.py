@@ -18,7 +18,6 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import common  # noqa: E402
-import score  # noqa: E402
 
 from repo_risk.deep.resolve import constants as resolve_constants  # noqa: E402
 from repo_risk.deep.resolve import consumers, resolver  # noqa: E402
@@ -27,6 +26,7 @@ from repo_risk.deep.sandbox import engine as engine_module  # noqa: E402
 from repo_risk.deep.sandbox import images as images_module  # noqa: E402
 from repo_risk.deep.sandbox import runner as runner_module  # noqa: E402
 from repo_risk.deep.scan import summaries  # noqa: E402
+from repo_risk.pipeline.score import load_findings  # noqa: E402
 
 
 def load_proxy(allow):
@@ -205,10 +205,10 @@ class ScoreDeepTests(unittest.TestCase):
         try:
             run = common.Run.create(temp_dir)
             common.write_json(run.data_path("collect_status.json"), {"mode": {"mode": "lite"}})
-            _, problems = score.load_findings(run)
+            _, problems = load_findings(run)
             self.assertFalse(any(problem.startswith(("sbom", "release_diff")) for problem in problems))
             common.write_json(run.data_path("collect_status.json"), {"mode": {"mode": "deep"}})
-            _, problems = score.load_findings(run)
+            _, problems = load_findings(run)
             self.assertTrue(any(problem.startswith("sbom") for problem in problems))
         finally:
             shutil.rmtree(temp_dir, ignore_errors=True)
