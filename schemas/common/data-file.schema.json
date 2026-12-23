@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/common/data-file.schema.json",
+  "title": "Any data file without a schema of its own yet",
+  "type": "object",
+  "minProperties": 1
+}

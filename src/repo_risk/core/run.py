@@ -7,6 +7,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from repo_risk.core.validation import checked_for_write
+
 
 class Run:
     """Paths inside one scan's run directory."""
@@ -43,10 +45,14 @@ class Run:
             return default
         return json.loads(path.read_text(encoding="utf-8"))
 
-    def write(self, name: str, content: Any) -> Path:
-        """Write content as JSON to a data file; return its path."""
+    def write(self, name: str, content: Any, schema: str | None = None) -> Path:
+        """Write content as JSON to a data file; return its path.
+
+        A file with a schema (schemas/data/<name>.schema.json, or the one given) is validated first: invalid
+        content is replaced by an "invalid" record, with the original kept in data/invalid/.
+        """
         path = self.data_path(name)
-        write_json(path, content)
+        write_json(path, checked_for_write(self.data_dir, name, content, schema))
         return path
 
     @property
@@ -80,3 +86,4 @@ class Status(StrEnum):
     NOT_INSTALLED = "not installed"  # an optional host scanner is not on PATH
     NOT_FOUND = "not_installed"  # repo-forensics: the skill and past reports use this spelling
     REQUIRED_MISSING = "required_missing"  # a required engine is missing: the skill stops
+    INVALID = "invalid"  # output failed its JSON Schema: unassessable

@@ -3,6 +3,7 @@
 Every checkpoint subagent ends with **one JSON object and nothing else** (no prose, no code fence).
 The orchestrator saves it verbatim to `findings/<checkpoint>.json`; `score.py` validates it,
 re-checks every citation, and decides what counts.
+`schemas/findings/checkpoint.schema.json` enforces this contract, and output that does not match it is not scored.
 
 ```json
 {
@@ -72,3 +73,5 @@ re-checks every citation, and decides what counts.
 4. Prefer fewer, well-evidenced findings over many weak ones. Merge duplicates.
 5. Write findings about code and accounts' behaviour, never about people's character,
    nationality or identity.
+6. A data file whose `status` is `invalid` failed repo-risk's schema check: everything it would tell you is
+   unassessable; do not use its other fields.

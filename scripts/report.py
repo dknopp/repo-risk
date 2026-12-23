@@ -129,6 +129,11 @@ def _coverage(scored: dict) -> list[str]:
         lines.append(
             f"- Collectors that failed (their areas are less certain): {', '.join(coverage['failed_collectors'])}."
         )
+    if coverage.get("invalid_data_files"):
+        lines.append(
+            "- Data files that failed schema validation (their areas are unassessable): "
+            f"{', '.join(coverage['invalid_data_files'])}."
+        )
     if coverage["missing_scanners"]:
         lines.append(
             f"- Optional scanners not installed: {', '.join(coverage['missing_scanners'])}. "

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/common/results.schema.json",
+  "title": "The Results envelope every migrated check writes",
+  "type": "object",
+  "required": [
+    "check",
+    "status",
+    "tool",
+    "tool_version",
+    "started",
+    "finished",
+    "artifacts",
+    "errors",
+    "normalized_findings"
+  ],
+  "properties": {
+    "check": {
+      "type": "string"
+    },
+    "status": {
+      "$ref": "../common/status.schema.json"
+    },
+    "tool": {
+      "type": "string"
+    },
+    "tool_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "started": {
+      "type": "string"
+    },
+    "finished": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "normalized_findings": {
+      "type": "array",
+      "items": {
+        "$ref": "finding.schema.json"
+      }
+    }
+  }
+}

@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from common import Run, Status, load_config, log, now_iso, write_json  # noqa: E402
+from common import Run, Status, load_config, log, now_iso  # noqa: E402
 from sandbox import detect_engine  # noqa: E402
 
 LITE_STAGES = [
@@ -104,7 +104,7 @@ def main() -> None:
     mode = choose_mode()
     log(f"mode: {mode}")
     if mode["mode"] == "required_missing":
-        write_json(run.data_dir / "collect_status.json", {"mode": mode, "collectors": [], "failed": []})
+        run.write("collect_status.json", {"mode": mode, "collectors": [], "failed": []})
         print(json.dumps({"run_dir": str(run.root), "mode": "required_missing", "error": mode.get("error")}, indent=2))
         sys.exit(EXIT_REQUIRED_MISSING)
     results = []
@@ -125,7 +125,7 @@ def main() -> None:
         ],
         "skipped": sorted(skip),
     }
-    write_json(run.data_dir / "collect_status.json", status)
+    run.write("collect_status.json", status)
     forensics = run.read("repo_forensics.json", {}) or {}
     diffs = Path(run.diffs)
     summary = {

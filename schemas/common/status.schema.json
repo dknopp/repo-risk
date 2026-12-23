@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/common/status.schema.json",
+  "title": "Outcome of a collector, scanner or tool run",
+  "type": "string",
+  "enum": [
+    "ok",
+    "failed",
+    "timeout",
+    "error",
+    "skipped",
+    "disabled",
+    "not installed",
+    "not_installed",
+    "required_missing",
+    "invalid"
+  ]
+}

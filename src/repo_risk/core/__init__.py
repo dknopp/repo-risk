@@ -1,7 +1,8 @@
 """Shared core of repo-risk.
 
-Standard library only. Nothing here ever imports, executes or evaluates content
-from the target repository: repo files are opened as bytes/text data only.
+Standard library plus jsonschema (hash-locked), used only to validate repo-risk's own JSON. Nothing here
+ever imports, executes or evaluates content from the target repository: repo files are opened as bytes/text
+data only.
 """
 
 from __future__ import annotations

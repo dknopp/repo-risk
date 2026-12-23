@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/common/invalid.schema.json",
+  "title": "The record that replaces an output which failed validation",
+  "type": "object",
+  "required": [
+    "check",
+    "status",
+    "reason",
+    "errors",
+    "validation"
+  ],
+  "properties": {
+    "check": {
+      "type": "string"
+    },
+    "status": {
+      "const": "invalid"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 20
+    },
+    "validation": {
+      "type": "object",
+      "required": [
+        "file",
+        "schema",
+        "error_count",
+        "original"
+      ],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "schema": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "original": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

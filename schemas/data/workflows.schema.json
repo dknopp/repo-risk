@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.repo-risk.invalid/data/workflows.schema.json",
+  "title": "data/workflows.json: GitHub Actions risk from zizmor",
+  "type": "object",
+  "allOf": [
+    {
+      "$ref": "../common/results.schema.json"
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "ok"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "version",
+          "exit_code",
+          "raw_output",
+          "stderr_tail",
+          "finding_count",
+          "by_severity",
+          "findings",
+          "worst_severity"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "skipped",
+              "not installed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "failed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "exit_code",
+          "raw_output"
+        ]
+      }
+    }
+  ],
+  "required": [
+    "engine",
+    "workflow_files",
+    "notes"
+  ],
+  "properties": {
+    "engine": {
+      "const": "zizmor"
+    },
+    "workflow_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "error": {
+      "type": "string"
+    },
+    "raw_output": {
+      "type": "string"
+    },
+    "stderr_tail": {
+      "type": "string"
+    },
+    "version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "finding_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "by_severity": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ident",
+          "severity",
+          "confidence",
+          "desc",
+          "file",
+          "line"
+        ],
+        "properties": {
+          "ident": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "desc": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "worst_severity": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "unevaluatedProperties": false
+}
