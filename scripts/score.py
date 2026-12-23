@@ -28,7 +28,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import report  # noqa: E402
-from common import Run, Status, load_config, long_path, now_iso, write_json  # noqa: E402
+from common import Run, Status, load_config, long_path, now_iso  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from repo_risk.core.validation import is_invalid_record, unassessable_data_files  # noqa: E402
+from repo_risk.handoff.checkpoints import CHECKPOINTS, DEEP_ONLY, load_checkpoint  # noqa: E402
 
 REQS = {
     "R1": "Supply chain",
@@ -39,17 +43,6 @@ REQS = {
     "R6": "Online reputation & reports",
     "R7": "Published security issues",
     "R8": "Contributor & maintainer governance",
-}
-CHECKPOINTS = {
-    "advisories": ["R7", "R3", "R1"],
-    "dependencies": ["R1", "R5"],
-    "code_malware": ["R3"],
-    "commit_forensics": ["R2"],
-    "stability": ["R4"],
-    "contributors": ["R8"],
-    "reputation": ["R6"],
-    "sbom": ["R1", "R7"],
-    "release_diff": ["R3", "R2"],
 }
 SEV_POINTS = {"critical": 10.0, "high": 7.5, "medium": 5.0, "low": 2.5, "info": 0.0}
 CONF = {"high": 1.0, "medium": 0.8, "low": 0.5}
@@ -63,7 +56,6 @@ GATES = {
     "release_tag_rewritten",
 }
 VALID_STATUS = {"flagged", "clean", "unassessable"}
-DEEP_ONLY = {"sbom", "release_diff"}
 # band thresholds: the worst finding sets the band (see band())
 MODERATE_FROM, ELEVATED_FROM, HIGH_FROM = 2.75, 6.5, 9
 # share of requirements assessed (less penalties) needed for High and Medium confidence
@@ -146,17 +138,11 @@ def load_findings(run: Run) -> tuple[dict, list]:
         if not path.is_file():
             problems.append(f"{checkpoint}: no findings file (checkpoint did not complete)")
             continue
-        try:
-            text = path.read_text(encoding="utf-8")
-            match = re.search(r"\{.*\}", text, re.S)
-            checkpoint_report = json.loads(match.group(0) if match else text)
-        except (OSError, ValueError) as error:
-            problems.append(f"{checkpoint}: unreadable findings JSON ({error})")
+        loaded = load_checkpoint(path)
+        if loaded.problem:
+            problems.append(f"{checkpoint}: {loaded.problem}")
             continue
-        if not isinstance(checkpoint_report, dict) or not isinstance(checkpoint_report.get("findings", []), list):
-            problems.append(f"{checkpoint}: findings JSON does not match the schema")
-            continue
-        by_checkpoint[checkpoint] = checkpoint_report
+        by_checkpoint[checkpoint] = loaded.report
     return by_checkpoint, problems
 
 
@@ -416,6 +402,8 @@ def _coverage(run: Run, status: dict, problems: list) -> dict:
         "failed_collectors": status.get("failed") or [],
         "missing_scanners": (scanners.get("missing") or []) if mode != "deep" else [],
         "checkpoint_problems": problems,
+        # scored.json is this script's own output, rewritten below
+        "invalid_data_files": [name for name in unassessable_data_files(run.data_dir) if name != "scored.json"],
         "repo_forensics": {
             "status": forensics.get("status"),
             "mode": forensics.get("mode"),
@@ -440,6 +428,7 @@ def score(run: Run) -> dict:
         0.05 * len(coverage["failed_collectors"])
         + 0.03 * len(coverage["missing_scanners"])
         + 0.1 * len(problems)
+        + 0.05 * len(coverage["invalid_data_files"])
         + 0.02 * len(coverage["deep_tool_runs_not_ok"])
     )
     scored = {
@@ -459,7 +448,9 @@ def score(run: Run) -> dict:
         "unassessable": unassessable,
         "coverage": coverage,
     }
-    write_json(run.data_path("scored.json"), scored)
+    run.write("scored.json", scored)
+    if is_invalid_record(run.read("scored.json")):  # a scorer bug: never carry on silently
+        raise SystemExit("scored.json failed schema validation; see data/scored.json and data/invalid/scored.json")
     return scored
 
 

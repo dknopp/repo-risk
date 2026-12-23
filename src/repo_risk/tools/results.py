@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from repo_risk.core import Run, Status, now_iso
+from repo_risk.core.validation import RESULTS_SCHEMA, data_schema, invalid_record, to_plain
+from repo_risk.core.validation import validate as check_schema
 
 # The program name recorded as Results.tool for repo-risk's own (self-defined) checks
 SELF_DEFINED_TOOL = "repo-risk"
@@ -61,7 +63,15 @@ class Finding:
 
 # Statuses that leave a check unassessable: its absence of findings proves nothing
 UNASSESSABLE: frozenset[Status] = frozenset(
-    {Status.FAILED, Status.TIMEOUT, Status.ERROR, Status.NOT_INSTALLED, Status.NOT_FOUND, Status.REQUIRED_MISSING}
+    {
+        Status.FAILED,
+        Status.TIMEOUT,
+        Status.ERROR,
+        Status.NOT_INSTALLED,
+        Status.NOT_FOUND,
+        Status.REQUIRED_MISSING,
+        Status.INVALID,
+    }
 )
 # Keys Results.to_json writes itself; a check's payload must not use them
 ENVELOPE_KEYS = (
@@ -109,12 +119,20 @@ class Results:
         """True when the status means the check could not judge the project."""
         return self.status in UNASSESSABLE
 
-    def to_json(self) -> dict[str, Any]:
-        """The record agents read: the envelope, then the payload keys, then artifacts, errors and findings."""
+    @property
+    def schema(self) -> str:
+        """The check's payload schema, or the bare envelope's while it has none."""
+        return data_schema(f"{self.check}.json") or RESULTS_SCHEMA
+
+    def to_json(self, *, validate: bool = True) -> dict[str, Any]:
+        """The record agents read: the envelope, then the payload keys, then artifacts, errors and findings.
+
+        A record that breaks the schema comes back as an "invalid" record instead, unless validate is False.
+        """
         clashes = sorted(set(self.payload) & set(ENVELOPE_KEYS))
         if clashes:
             raise ValueError(f"{self.check}: payload keys clash with the Results envelope: {', '.join(clashes)}")
-        return {
+        record = {
             "check": self.check,
             "status": str(self.status),
             "tool": self.tool,
@@ -126,7 +144,15 @@ class Results:
             "errors": list(self.errors),
             "normalized_findings": [finding.to_json() for finding in self.findings],
         }
+        if validate:
+            validation = check_schema(to_plain(record), self.schema)
+            if validation.issues:
+                return invalid_record(f"data/{self.check}.json", self.schema, validation, None)
+        return record
 
     def write(self, run: Run) -> Path:
-        """Write the record to data/<check>.json; return its path."""
-        return run.write(f"{self.check}.json", self.to_json())
+        """Write the record to data/<check>.json; return its path.
+
+        Run.write does the validation, so that the original of an invalid record is kept.
+        """
+        return run.write(f"{self.check}.json", self.to_json(validate=False), schema=self.schema)

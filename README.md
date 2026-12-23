@@ -26,6 +26,8 @@ sandbox (see [Deep mode](#deep-mode)).
   2 collect.py     13 deterministic collectors (APIs + text parsing), each isolated
                    deep mode adds: resolve.py (dependency trees in the sandbox) and
                    deep_scan.py (containerised scanners)
+     validate.py   checks every data file against schemas/ before agents read it (and their findings
+                   before scoring)
   3 7 checkpoint subagents in parallel (9 in deep mode), read-only (Read/Grep/Glob; web
                    search only for reputation and contributors), strict JSON with file:line quotes
   4 score.py       re-verifies every citation, applies hard gates, scores per requirement

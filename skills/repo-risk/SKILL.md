@@ -81,6 +81,15 @@ It prints `mode`, `failed_collectors` and `repo_forensics`.
   was requested but repo-forensics is not installed, and offer to rerun with `--engine auto`.
 - Failed collectors are not fatal; their areas become "unassessable" in the report.
 
+Then check everything the checkpoints will read:
+```
+$PY "$SCRIPTS/validate.py" "<RUN>" --stage <mode>
+```
+`<mode>` is collect's `mode` (`lite` or `deep`). It checks the config files and every `data/*.json` against
+`${CLAUDE_PLUGIN_ROOT}/schemas/`. A data file that fails is replaced by an `invalid` record (original kept in
+`data/invalid/`), so its areas are reported unassessable: mention any listed under `unassessable` in one line.
+If it exits non-zero or prints `"stop": true`, stop and tell the user its `problems`.
+
 ## Step 3: run the checkpoints in parallel
 
 In **one message**, start seven subagents (nine when `mode` is `deep`) with the Agent tool, `subagent_type` as listed.
@@ -119,12 +128,20 @@ save nothing for it (the report will list it as incomplete).
 
 ## Step 5: score
 
+First check the saved checkpoint output:
+```
+$PY "$SCRIPTS/validate.py" "<RUN>" --stage score
+```
+If it exits non-zero or prints `"stop": true`, stop and tell the user its `problems`. Re-run each checkpoint listed
+under `invalid_checkpoints` once (Step 3-4 for it alone), adding to its prompt: "Your previous output did not match
+the output contract at: <its listed entries>." Then score:
+
 ```
 $PY "$SCRIPTS/score.py" "<RUN>"
 ```
 This verifies every citation, applies hard gates, and writes `data/scored.json`.
 If `checkpoint_problems` lists a checkpoint whose JSON did not validate, you may re-run
-that checkpoint once (Step 3-4 for it alone) and score again.
+that checkpoint once (if validation did not already re-run it) and score again.
 
 ## Step 6: summary
 

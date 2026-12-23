@@ -92,7 +92,7 @@ class CorePackageTest(unittest.TestCase):
         self.assertIs(extract._safe_rel, core_extract._safe_rel)
 
     def test_core_imports_nothing_else_from_project(self):
-        """Core modules import only the standard library and each other."""
+        """Core modules import only the standard library, each other and the JSON Schema validator (#3)."""
         for path in sorted((ROOT / "src" / "repo_risk" / "core").rglob("*.py")):
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
                 if isinstance(node, ast.ImportFrom):
@@ -105,6 +105,7 @@ class CorePackageTest(unittest.TestCase):
                 for module in modules:
                     allowed = (
                         module.split(".")[0] in sys.stdlib_module_names
+                        or module.split(".")[0] in {"jsonschema", "referencing"}  # issue #3: schema validation
                         or module == "repo_risk.core"
                         or module.startswith("repo_risk.core.")
                     )
