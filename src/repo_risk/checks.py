@@ -7,6 +7,7 @@ from enum import StrEnum
 from typing import Any
 
 from repo_risk.core import Run, load_config
+from repo_risk.history.tool import HistoryTool
 from repo_risk.source.workflows import WorkflowsTool
 from repo_risk.supply_chain.dependencies import DependenciesTool
 from repo_risk.supply_chain.intel import IntelTool
@@ -22,6 +23,7 @@ class Check(StrEnum):
     Checks are added here as they migrate (#5 to #9); until then scripts/collect.py still runs them.
     """
 
+    HISTORY = "history"
     WORKFLOWS = "workflows"
     DEPENDENCIES = "dependencies"
     PACKAGES = "packages"
@@ -30,6 +32,7 @@ class Check(StrEnum):
 
 
 REGISTRY: dict[Check, Tool] = {
+    Check.HISTORY: HistoryTool(),
     Check.WORKFLOWS: WorkflowsTool(),
     Check.DEPENDENCIES: DependenciesTool(),
     Check.PACKAGES: PackagesTool(),
@@ -38,9 +41,10 @@ REGISTRY: dict[Check, Tool] = {
 }
 
 # Self-defined checks no registered decision allows yet, kept for the user's check review
+# history: "Proposed keep" in docs/checks-review.md (Decisions); no registered decision yet
 # packages, intel and releases also finish ok when every lookup failed (see their `errors`): the review should
 # decide when they are unassessable
-PENDING_REVIEW: frozenset[Check] = frozenset({Check.PACKAGES, Check.INTEL, Check.RELEASES})
+PENDING_REVIEW: frozenset[Check] = frozenset({Check.HISTORY, Check.PACKAGES, Check.INTEL, Check.RELEASES})
 
 
 def pending_review(registry: Mapping[Check, Tool] | None = None) -> list[Check]:
