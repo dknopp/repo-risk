@@ -44,3 +44,14 @@ only), **R1** (vulnerable dependencies as supply-chain exposure).
 Severity guide: malware hit = critical; KEV-listed or EPSS>0.5 in reachable runtime code =
 high/critical; high CVSS reachable = high; moderate or unreachable = medium/low.
 Cite `data/intel.json` as `data` evidence and the import/call sites in `src/` as `file` evidence.
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/intel.json`
+- `data/dependencies.json`
+- `data/packages.json`
+- `data/releases.json`
+- `data/scanner_raw/osv-scanner-*.json`
+- `src/**`

@@ -52,3 +52,14 @@ what you are judging.
 
 Every finding needs evidence: a path under RUN, a line range where applicable, and a
 short exact quote from that file.
+
+## Files read (under RUN)
+Checked before you start; read `data/resource_validation.json` first (see the contract).
+
+- `data/resource_validation.json`
+- `data/deep_scan.json`
+- `data/releases.json`
+- `data/deep_raw/*.out`
+- `deep/release_diff/**`
+- `resolve/**`
+- `src/**`
